@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 069 - execute the .NET 11 and MAF compatibility upgrade"
 status: active
 created: 2026-11-27T01:54:58+01:00
-updated: 2026-11-27T01:54:58+01:00
+updated: 2026-11-27T02:16:00+01:00
 ---
 # Plan 069 Implementation — .NET 11 Upgrade
 
@@ -20,7 +20,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `not-started` | [Task P069-T01: upgrade framework and package compatibility](tasks/task069-01-upgrade-net11.md) |
+| `implemented` | [Task P069-T01: upgrade framework and package compatibility](tasks/task069-01-upgrade-net11.md) |
 
 ## 2. Task Parallelism
 

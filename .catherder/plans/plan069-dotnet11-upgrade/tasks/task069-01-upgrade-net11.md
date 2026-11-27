@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 069-01 — target .NET 11 and adapt CatHerder.Agents.AI.Gemini to current package APIs"
-status: not-started
+status: implemented
 created: 2026-11-27T01:54:58+01:00
-updated: 2026-11-27T01:54:58+01:00
+updated: 2026-11-27T02:16:00+01:00
 ---
 ## Required Context
 - `nuget-manager`
@@ -39,8 +39,20 @@ Project/framework pins, package-compatibility source/test edits, and relevant ac
 # Execution
 
 ## Executor Notes
+By: pi @ 2026-11-27T02:16:00+01:00
+
+- Changed the library and both test projects from `net10.0` to `net11.0`.
+- .NET 11 restore emitted NU1510 for `Microsoft.Extensions.Logging.Abstractions`; removed that existing reference with `dotnet remove package` because the assembly is supplied by the .NET 11 shared framework.
+- No live Gemini API calls were made.
 
 ## Executor Verification
+By: pi @ 2026-11-27T02:16:00+01:00
+
+- SDK 11.0.100 restore and full solution build: passed, 0 warnings/errors.
+- Gemini unit tests: passed 93/93 on `net11.0`.
+- Package pack: passed; created `CatHerder.Agents.AI.Gemini.0.1.0-preview.1.nupkg`.
+- Active search for `net10.0`: no matches (build/obj/data excluded).
+- `git -c core.whitespace=cr-at-eol diff --check`: passed. The CR-at-EOL configuration is needed for this repository's pre-existing CRLF project files.
 
 ## Reviewer Verification
 
