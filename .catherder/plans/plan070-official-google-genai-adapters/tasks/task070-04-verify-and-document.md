@@ -1,0 +1,48 @@
+---
+type: task
+description: "Task 070-04 — verify and document supplemental official Google.GenAI adapters"
+status: not-started
+created: 2026-11-28T04:04:00+01:00
+updated: 2026-11-28T04:04:00+01:00
+---
+## Required Context
+- `plan-task-standards`
+- `.agents/testing-guidelines.md`
+- Project roadmap and instructions
+- Completed T01–T03 evidence/results.
+
+## Objective
+
+Verify package boundaries, compatibility documentation, offline/live test status, and package artifacts for the supplemental official adapters.
+
+## Scope
+
+Full package build/unit/integration status, pack inspection, README/roadmap updates, and plan-local result matrix. Exclude parent CatHerder source changes.
+
+## Steps
+
+1. Re-run full offline build and unit-test suite.
+2. Run integration tests only when credentials/model are available; record skips or billing/quota blockers accurately.
+3. Inspect the packed NuGet contents for package references, README, public API, and unintended low-level DTO exposure.
+4. Update README with official adapter and hosted-file examples plus Interactions/non-parity limitations.
+5. Record final recommendation and parent handoff information in plan data.
+
+## Verification
+
+- `dotnet build`, unit tests, and `dotnet pack` exit 0.
+- Integration-test outcome is explicitly pass, skipped, or blocked with reason; unavailable credentials are not represented as success.
+- Package inspection confirms direct Google.GenAI dependency and intended public files/API.
+- README clearly separates supplemental official adapter APIs from Interactions behavior.
+- Parent CatHerder has no pending direct package-code change in this task; only a documented handoff/follow-up is produced.
+
+---
+
+# Execution
+
+## Executor Notes
+
+## Executor Verification
+
+## Reviewer Verification
+
+## Review Notes
