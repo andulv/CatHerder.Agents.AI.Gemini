@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Implement hosted-tool MEAI mapping, replay and serialization tests"
-status: in-progress
+status: implemented
 created: 2026-12-03T18:26:00+01:00
-updated: 2026-12-03T18:26:00+01:00
+updated: 2026-12-03T18:28:46+01:00
 ---
 ## Required Context
 
@@ -39,7 +39,7 @@ Issue #2. Resolved spec questions according to the recommendations. The hosted s
 
 ## Executor Verification
 
-Pending.
+CI run [47162690101](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47162690101), commit `fa6f17d`: .NET 11 build with 0 warnings/errors, 108/108 unit tests, package creation passed. Updated gated live search assertions but no real API calls. Formal reviewer acceptance remains pending. Existing stored informational-function history may require host migration. Unknown built-in suffix policy remains pending Plan 066.
 
 ## Reviewer Verification
 
