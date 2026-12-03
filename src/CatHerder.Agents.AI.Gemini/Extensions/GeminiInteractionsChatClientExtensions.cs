@@ -55,6 +55,28 @@ public static class GeminiInteractionsChatClientExtensions
         return new GeminiInteractionsChatClient(httpClient, modelId, options, logger, disposeHttpClient: true);
     }
 
+    /// <summary>Creates a separate lifecycle client over a configured HTTP client.</summary>
+    public static IGeminiInteractionLifecycleClient AsGeminiInteractionLifecycleClient(
+        this HttpClient httpClient, string modelId, GeminiInteractionsChatClientOptions? options = null,
+        bool disposeHttpClient = false, ILogger? logger = null)
+        => new GeminiInteractionLifecycleClient(httpClient, modelId, options, disposeHttpClient, logger);
+
+    /// <summary>Creates an owned Developer API lifecycle client using API-key authentication.</summary>
+    public static IGeminiInteractionLifecycleClient CreateGeminiInteractionLifecycleClient(
+        string apiKey, string modelId, GeminiInteractionsChatClientOptions? options = null,
+        Uri? endpoint = null, ILogger? logger = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(modelId);
+        var http = new HttpClient { BaseAddress = endpoint ?? new Uri("https://generativelanguage.googleapis.com/v1beta/") };
+        try
+        {
+            http.DefaultRequestHeaders.Add("x-goog-api-key", apiKey);
+            return new GeminiInteractionLifecycleClient(http, modelId, options, disposeHttpClient: true, logger: logger);
+        }
+        catch { http.Dispose(); throw; }
+    }
+
     /// <summary>
     /// Creates an agent using the optional custom client factory. Retained as a static compatibility entry point.
     /// </summary>

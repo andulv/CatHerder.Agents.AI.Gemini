@@ -16,8 +16,8 @@ namespace CatHerder.Agents.AI.Gemini;
 /// </summary>
 public sealed class GeminiInteractionsChatClient : IChatClient
 {
-    private const string ApiRevisionHeaderName = "Api-Revision";
-    private const string ApiRevisionHeaderValue = "2026-05-20";
+    internal const string ApiRevisionHeaderName = "Api-Revision";
+    internal const string ApiRevisionHeaderValue = "2026-05-20";
     /// <summary>
     /// Call id → function name for calls whose result may still have to be sent in a later
     /// request without the call present. Gemini keeps the conversation server-side (chained
@@ -319,7 +319,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         }
     }
 
-    private HttpRequestMessage CreateInteractionRequestMessage(GeminiInteractionRequest request, bool acceptEventStream)
+    internal HttpRequestMessage CreateInteractionRequestMessage(GeminiInteractionRequest request, bool acceptEventStream)
     {
         var json = JsonSerializer.Serialize(request, JsonOptions);
 
@@ -348,7 +348,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         return await _httpClient.SendAsync(requestMessage, completionOption, cancellationToken);
     }
 
-    private GeminiInteractionRequest BuildRequest(IEnumerable<ChatMessage> messages, ChatOptions? options, bool stream)
+    internal GeminiInteractionRequest BuildRequest(IEnumerable<ChatMessage> messages, ChatOptions? options, bool stream)
     {
         var normalized = NormalizeMessages(messages, options?.Instructions);
         var providerOptions = GeminiInteractionsRequestOptions.Resolve(_options.RequestDefaults, options);
@@ -1587,6 +1587,12 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             response.Content.Headers.ContentType?.MediaType,
             "text/event-stream",
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static GeminiApiException CreateHttpFailure(System.Net.HttpStatusCode statusCode, string body)
+    {
+        var error = TryParseGeminiError(body);
+        return new GeminiApiException(BuildErrorMessage(statusCode, error), statusCode, error?.Code, error?.Status, body);
     }
 
     private static GeminiApiError? TryParseGeminiError(string responseBody)

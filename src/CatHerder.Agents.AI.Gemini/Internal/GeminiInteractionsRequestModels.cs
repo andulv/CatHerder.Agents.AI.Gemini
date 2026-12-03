@@ -21,6 +21,8 @@ internal sealed record GeminiInteractionRequest
     public bool? Stream { get; init; }
 
     public bool? Store { get; init; }
+
+    public bool? Background { get; init; }
 }
 
 internal sealed record GeminiInteractionInputStep
