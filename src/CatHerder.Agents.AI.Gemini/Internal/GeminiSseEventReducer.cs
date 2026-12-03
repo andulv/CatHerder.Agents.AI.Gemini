@@ -69,12 +69,27 @@ internal sealed class GeminiSseEventReducer
                 break;
 
             default:
-                _logger?.LogDebug("Ignoring unsupported Gemini SSE event type {EventType}.", eventType);
-                break;
+                if (eventType.StartsWith("interaction.", StringComparison.Ordinal) &&
+                    payload is not null && !ContainsOutput(payload))
+                {
+                    _logger?.LogWarning("Ignoring unknown Gemini lifecycle event {EventType}.", eventType);
+                    break;
+                }
+
+                throw Protocol($"Unsupported Gemini SSE event '{eventType}'.", eventType, "event");
         }
 
         return updates;
     }
+
+    private static bool ContainsOutput(JsonNode? node)
+        => node switch
+        {
+            JsonObject obj => obj.Any(p => p.Key is "step" or "steps" or "delta" or "content" or "error" or "output"
+                || ContainsOutput(p.Value)),
+            JsonArray array => array.Any(ContainsOutput),
+            _ => false,
+        };
 
     private void CaptureInteractionMetadata(JsonObject? interaction)
     {
@@ -115,7 +130,12 @@ internal sealed class GeminiSseEventReducer
         var type = RequireString(step, "type", "step.start", "$.step.type");
         if (!IsSupportedStepType(type))
         {
-            _logger?.LogDebug("Ignoring unsupported Gemini SSE step.start type {StepType}.", type);
+            throw Protocol($"Unsupported Gemini SSE step type '{type}'.", "step.start", "$.step.type");
+        }
+
+        if (type is "user_input" or "function_result")
+        {
+            _contentByIndex[index] = new InFlightContent(type);
             return;
         }
 
@@ -131,7 +151,9 @@ internal sealed class GeminiSseEventReducer
 
         if (type == "model_output")
         {
-            EmitModelOutputContent(step?["content"] as JsonArray, updates);
+            if (step["content"] is not null and not JsonArray)
+                throw Protocol("Gemini model_output content must be an array.", "step.start", "$.step.content");
+            EmitModelOutputContent(step["content"] as JsonArray, updates);
         }
         else if (type == "thought")
         {
@@ -155,6 +177,9 @@ internal sealed class GeminiSseEventReducer
         var delta = RequireObject(payload, "delta", "step.delta", "$.delta");
 
         var deltaType = RequireString(delta, "type", "step.delta", "$.delta.type");
+
+        if (_contentByIndex.TryGetValue(index, out var existing) &&
+            existing.Type is "user_input" or "function_result") return;
 
         switch (deltaType)
         {
@@ -193,6 +218,7 @@ internal sealed class GeminiSseEventReducer
                 if (!string.IsNullOrWhiteSpace(signature))
                 {
                     content.Signature = signature;
+                    updates.Add(CreateContentsUpdate([new TextReasoningContent(null) { ProtectedData = signature }]));
                 }
                 break;
 
@@ -257,8 +283,7 @@ internal sealed class GeminiSseEventReducer
                     break;
                 }
 
-                _logger?.LogDebug("Ignoring unsupported Gemini SSE step delta type {DeltaType}.", deltaType);
-                break;
+                throw Protocol($"Unsupported Gemini SSE delta type '{deltaType}'.", "step.delta", "$.delta.type");
         }
     }
 
@@ -439,12 +464,15 @@ internal sealed class GeminiSseEventReducer
             return;
         }
 
-        foreach (var contentBlock in contentBlocks.OfType<JsonObject>())
+        foreach (var node in contentBlocks)
         {
-            var type = contentBlock["type"]?.GetValue<string>();
+            if (node is not JsonObject contentBlock)
+                throw Protocol("Gemini model_output block must be an object.", "step.start", "$.step.content[]");
+            var type = RequireString(contentBlock, "type", "step.start", "$.step.content[].type");
             if (type == "text")
             {
-                var text = contentBlock["text"]?.GetValue<string>();
+                var text = OptionalString(contentBlock, "text", "step.start", "$.step.content[].text")
+                    ?? throw Protocol("Gemini text block must contain text.", "step.start", "$.step.content[].text");
                 if (!string.IsNullOrEmpty(text))
                 {
                     updates.Add(CreateTextUpdate(text));
@@ -468,31 +496,42 @@ internal sealed class GeminiSseEventReducer
                         "$.step.content[]",
                         sseEventType: "step.start"),
                 ]));
+                continue;
             }
+
+            if (GeminiBuiltInToolBridge.IsBuiltInToolCallType(type))
+            {
+                updates.Add(CreateContentsUpdate([GeminiBuiltInToolBridge.CreateToolCall(contentBlock)]));
+                continue;
+            }
+
+            if (GeminiBuiltInToolBridge.IsBuiltInToolResultType(type))
+            {
+                updates.Add(CreateContentsUpdate([GeminiBuiltInToolBridge.CreateToolResult(contentBlock)]));
+                continue;
+            }
+
+            if (type == "function_call")
+            {
+                var call = new InFlightContent(type)
+                {
+                    Id = RequireString(contentBlock, "id", "step.start", "$.step.content[].id"),
+                    Name = RequireString(contentBlock, "name", "step.start", "$.step.content[].name"),
+                    Arguments = contentBlock["arguments"]?.DeepClone(),
+                };
+                EmitFunctionCallIfReady(call, updates, requireComplete: true);
+                continue;
+            }
+
+            throw Protocol($"Unsupported Gemini model output '{type}'.", "step.start", "$.step.content[].type");
         }
     }
 
-    private void EmitThoughtSummary(JsonObject? thought, List<ChatResponseUpdate> updates)
+    private void EmitThoughtSummary(JsonObject thought, List<ChatResponseUpdate> updates)
     {
-        if (thought?["summary"] is JsonArray summaryBlocks)
-        {
-            foreach (var summaryBlock in summaryBlocks.OfType<JsonObject>())
-            {
-                var text = summaryBlock["text"]?.GetValue<string>();
-                if (!string.IsNullOrEmpty(text))
-                {
-                    updates.Add(CreateContentsUpdate([new TextReasoningContent(text)]));
-                }
-            }
-
-            return;
-        }
-
-        var summary = thought?["summary"]?.GetValue<string>();
-        if (!string.IsNullOrEmpty(summary))
-        {
-            updates.Add(CreateContentsUpdate([new TextReasoningContent(summary)]));
-        }
+        foreach (var reasoning in GeminiThoughtMapper.Map(thought,
+            nameof(GeminiInteractionsChatClient.GetStreamingResponseAsync), "$.step", "step.start"))
+            updates.Add(CreateContentsUpdate([reasoning]));
     }
 
     private ChatResponseUpdate CreateTextUpdate(string text)
@@ -589,7 +628,7 @@ internal sealed class GeminiSseEventReducer
     }
 
     private static bool IsSupportedStepType(string type)
-        => type is "model_output" or "thought" or "function_call"
+        => type is "model_output" or "thought" or "function_call" or "user_input" or "function_result"
             || GeminiBuiltInToolBridge.IsBuiltInToolCallType(type)
             || GeminiBuiltInToolBridge.IsBuiltInToolResultType(type);
 

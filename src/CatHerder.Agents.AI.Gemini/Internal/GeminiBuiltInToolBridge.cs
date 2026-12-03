@@ -133,10 +133,9 @@ internal static class GeminiBuiltInToolBridge
         return type[..^suffix.Length];
     }
 
-    // Keep the existing forward-compatible suffix rule until Plan 066.
     private static bool IsBuiltInToolType(string? type, string suffix)
-        => !string.IsNullOrWhiteSpace(type) && type.Length > suffix.Length
-            && type.EndsWith(suffix, StringComparison.Ordinal) && type != $"function{suffix}";
+        => type is not null && type.EndsWith(suffix, StringComparison.Ordinal)
+            && type[..^suffix.Length] is "google_search" or "code_execution" or "url_context" or "google_maps";
 
     private static string GetRequiredString(JsonObject payload, string propertyName)
     {

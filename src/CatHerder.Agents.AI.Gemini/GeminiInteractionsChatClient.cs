@@ -601,6 +601,13 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
                 case ToolCallContent or ToolResultContent:
                     throw new NotSupportedException("Hosted tool activity is supported only in assistant history.");
+
+                // Reasoning and usage are observations, not request content.
+                case TextReasoningContent or UsageContent when message.Role == ChatRole.Assistant:
+                    break;
+
+                default:
+                    throw new NotSupportedException($"Gemini Interactions cannot send '{item.GetType().Name}' in a {message.Role} message.");
             }
         }
 
@@ -615,7 +622,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         if (content.Count == 0 && !(message.Role == ChatRole.Assistant &&
             message.Contents.Count > 0 && message.Contents.All(item =>
-                item is ToolCallContent and not FunctionCallContent or ToolResultContent and not FunctionResultContent)))
+                item is ToolCallContent and not FunctionCallContent or ToolResultContent and not FunctionResultContent
+                    or TextReasoningContent or UsageContent)))
         {
             content.Add(new GeminiInteractionContent
             {
@@ -1190,8 +1198,17 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         if (type == "thought")
         {
-            LogThoughtSummary(step, logger);
+            additionalContents.AddRange(GeminiThoughtMapper.Map(step,
+                nameof(GetResponseAsync), stepPath));
+            return;
         }
+
+        // These are echoes of the caller's already-submitted input, not model output.
+        if (type is "user_input" or "function_result") return;
+
+        throw new GeminiProtocolException($"Unsupported Gemini response step '{type}'.",
+            operationName: nameof(GetResponseAsync), jsonPath: $"{stepPath}.type",
+            responseId: interactionId, modelId: modelId);
     }
 
     private static void MapModelOutputStep(
@@ -1270,8 +1287,14 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
             if (type == "thought")
             {
-                LogThoughtSummary(contentObject, logger);
+                additionalContents.AddRange(GeminiThoughtMapper.Map(contentObject,
+                    nameof(GetResponseAsync), contentPath));
+                continue;
             }
+
+            throw new GeminiProtocolException($"Unsupported Gemini model output '{type}'.",
+                operationName: nameof(GetResponseAsync), jsonPath: $"{contentPath}.type",
+                responseId: interactionId, modelId: modelId);
         }
     }
 
@@ -1365,30 +1388,6 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             responseId: responseId,
             modelId: modelId);
     }
-
-    private static void LogThoughtSummary(JsonObject thought, ILogger? logger)
-    {
-        if (thought["summary"] is JsonArray summaryBlocks)
-        {
-            foreach (var summaryBlock in summaryBlocks.OfType<JsonObject>())
-            {
-                var summaryText = summaryBlock["text"]?.GetValue<string>();
-                if (!string.IsNullOrWhiteSpace(summaryText))
-                {
-                    logger?.LogDebug("Model thought: {Summary}", summaryText);
-                }
-            }
-
-            return;
-        }
-
-        var summary = thought["summary"]?.GetValue<string>();
-        if (!string.IsNullOrWhiteSpace(summary))
-        {
-            logger?.LogDebug("Model thought: {Summary}", summary);
-        }
-    }
-
 
     private IEnumerable<ChatResponseUpdate> ProcessSseFrame(GeminiSseEventReducer reducer, string? eventType, IReadOnlyList<string> dataLines)
     {

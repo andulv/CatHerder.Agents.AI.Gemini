@@ -12,7 +12,6 @@ public sealed class GeminiBuiltInToolBridgeTests
     [Theory]
     [InlineData("url_context")]
     [InlineData("google_maps")]
-    [InlineData("future_tool")]
     public void GenericHostedToolRoundTrips(string tool)
     {
         var call = GeminiBuiltInToolBridge.CreateToolCall(new JsonObject

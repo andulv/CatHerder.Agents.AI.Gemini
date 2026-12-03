@@ -1002,7 +1002,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
     }
 
     [Fact]
-    public async Task GetStreamingResponseAsync_UnknownEventType_IsIgnored()
+    public async Task GetStreamingResponseAsync_UnknownLifecycleEvent_IsIgnored()
     {
         var handler = new StreamingRequestHandler(
             CreateSseResponse(CreateSsePayload(
@@ -1017,7 +1017,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
                       "event_type": "interaction.created"
                     }
                     """),
-                BuildEvent("weird.event", """
+                BuildEvent("interaction.future_lifecycle", """
                     {
                       "foo": "bar"
                     }
@@ -1071,6 +1071,57 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
         var response = updates.ToChatResponse();
 
         Assert.Equal("OK", response.Messages.Single().Text);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"future_tool_call","id":"x"}""")]
+    [InlineData("""{"type":"unknown_step"}""")]
+    [InlineData("""{"type":"model_output","content":[{"type":"audio","data":"AA=="}]}""")]
+    public async Task UnknownResponseContentFails(string step)
+    {
+        var handler = new JsonRecordingHandler(responseJson: "{\"steps\":[" + step + "]}");
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        await Assert.ThrowsAsync<GeminiProtocolException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")]));
+    }
+
+    [Fact]
+    public async Task NonStreamingThoughtsAndInputEchoes()
+    {
+        var handler = new JsonRecordingHandler(responseJson: """
+            {"status":"completed","steps":[
+              {"type":"user_input","content":[{"type":"text","text":"echo"}]},
+              {"type":"function_result","call_id":"old","result":"echo"},
+              {"type":"thought","summary":[{"type":"text","text":"reason"}],"signature":"encrypted"},
+              {"type":"model_output","content":[{"type":"text","text":"Answer"}]}
+            ]}
+            """);
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")]);
+        Assert.Equal("Answer", response.Text);
+        var contents = Assert.Single(response.Messages).Contents;
+        Assert.Contains(contents.OfType<TextReasoningContent>(), x => x.Text == "reason");
+        Assert.Contains(contents.OfType<TextReasoningContent>(), x => x.ProtectedData == "encrypted");
+        Assert.Empty(contents.OfType<FunctionResultContent>());
+    }
+
+    [Theory]
+    [InlineData("weird.event", """{"foo":"bar"}""")]
+    [InlineData("interaction.future", """{"step":{"type":"text"}}""")]
+    [InlineData("step.start", """{"index":0,"step":{"type":"future_call"}}""")]
+    [InlineData("step.delta", """{"index":0,"delta":{"type":"audio"}}""")]
+    [InlineData("step.start", """{"index":0,"step":{"type":"model_output","content":[{"type":"future"}]}}""")]
+    public async Task UnknownStreamOutputFails(string eventType, string payload)
+    {
+        var handler = new StreamingRequestHandler(CreateSseResponse(CreateSsePayload(
+            BuildEvent(eventType, payload))));
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var error = await Assert.ThrowsAsync<GeminiProtocolException>(async () =>
+            await CollectUpdatesAsync(client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")])));
+        Assert.Equal(eventType, error.SseEventType);
     }
 
     [Fact]
