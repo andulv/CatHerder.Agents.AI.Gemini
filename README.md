@@ -48,6 +48,14 @@ await foreach (var update in client.GetStreamingResponseAsync([
 }
 ```
 
+## Failure handling
+
+Provider-reported interaction failures throw `GeminiApiException`, including errors
+inside a successful HTTP response or established SSE stream. Such errors have no HTTP
+error status; inspect `ProviderCode`, `ProviderStatus` and `ResponseBody`. A stream
+without a terminal interaction event throws `GeminiProtocolException`. Updates already
+yielded remain with the caller. Client cancellation propagates as cancellation.
+
 ## Built-In Tools
 
 Server-side tools are requested per call through `ChatOptions.Tools`, the same way as with the

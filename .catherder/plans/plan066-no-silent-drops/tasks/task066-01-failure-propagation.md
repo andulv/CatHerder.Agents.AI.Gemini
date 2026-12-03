@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Propagate provider failures and incomplete streams"
-status: in-progress
+status: implemented
 created: 2026-12-03T18:31:00+01:00
-updated: 2026-12-03T18:31:00+01:00
+updated: 2026-12-03T18:32:51+01:00
 ---
 ## Required Context
 
@@ -36,6 +36,8 @@ Run standalone .NET 11 CI and record actual results. Do not call the live API wi
 Starting with failure propagation; current Google streaming docs describe terminal interaction.requires_action as well as interaction.completed. Missing non-streaming status remains compatible with historical fixtures. No changes to other options or content mapping in this task.
 
 ## Executor Verification
+
+CI [47163524409](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47163524409), commit `edd53f2`: 117/117 unit tests passed (nine additional cases), .NET 11 build with zero warnings/errors and pack succeeded. New tests verify provider failure details, partial text before error, requires_action terminal event and premature EOF. No live API calls. Independent reviewer acceptance pending.
 
 ## Reviewer Verification
 
