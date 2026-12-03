@@ -385,7 +385,7 @@ call `message.ApplyGeminiAnnotations()` to restore citations to text blocks.
 Ambiguous late ranges remain unbound metadata; invalid UTF-8 boundaries do not
 produce invented spans. The host must preserve original text for restoration.
 Usage includes provider totals, 64-bit counts, modality and grounding breakdowns
-in AdditionalCounts, plus standard MEAI text/audio counters. Do not sum these
+in AdditionalCounts (the pinned MEAI modality properties are experimental). Do not sum these
 breakdowns into provider totals. Live acceptance is unverified.
 
 ## Build, package and compatibility

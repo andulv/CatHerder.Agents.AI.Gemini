@@ -73,13 +73,6 @@ internal static class GeminiUsageMapper
                 throw InvalidBreakdown(property);
             usage.AdditionalCounts ??= [];
             usage.AdditionalCounts[$"{property}.{name}"] = count;
-            switch (property, name)
-            {
-                case ("input_tokens_by_modality", "text"): usage.InputTextTokenCount = count; break;
-                case ("input_tokens_by_modality", "audio"): usage.InputAudioTokenCount = count; break;
-                case ("output_tokens_by_modality", "text"): usage.OutputTextTokenCount = count; break;
-                case ("output_tokens_by_modality", "audio"): usage.OutputAudioTokenCount = count; break;
-            }
         }
     }
 

@@ -50,8 +50,8 @@ public class GeminiAnnotationUsageTests
         var usage = GeminiUsageMapper.Map(JsonNode.Parse("""{"total_input_tokens":3000000000,"total_tokens":3000000001,"initial_input_tokens":10,"total_cached_tokens":20,"input_tokens_by_modality":[{"modality":"audio","tokens":4},{"modality":"text","tokens":6}],"output_tokens_by_modality":[{"modality":"text","tokens":1}],"grounding_tool_count":[{"type":"google_search","count":2}]}"""))!;
         Assert.Equal(3000000000L, usage.InputTokenCount);
         Assert.Equal(3000000001L, usage.TotalTokenCount);
-        Assert.Equal(4L, usage.InputAudioTokenCount);
-        Assert.Equal(6L, usage.InputTextTokenCount);
+        Assert.Equal(4L, usage.AdditionalCounts!["input_tokens_by_modality.audio"]);
+        Assert.Equal(6L, usage.AdditionalCounts!["input_tokens_by_modality.text"]);
         Assert.Equal(2L, usage.AdditionalCounts!["grounding_tool_count.google_search"]);
         Assert.Equal(10L, usage.AdditionalCounts["initial_input_tokens"]);
     }
