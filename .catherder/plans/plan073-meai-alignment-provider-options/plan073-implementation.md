@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 073 - execute meai alignment, middleware and provider options"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:51:40+00:00
+updated: 2026-12-03T18:53:10+00:00
 ---
 # Plan 073 Implementation — MEAI alignment, middleware and provider options
 
@@ -18,7 +18,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | Status | Task |
 |---|---|
 | `in-progress` | [Task P073-T01: Audit pinned MEAI and MAF extension points](tasks/task073-01-meai-contract.md) |
-| `not-started` | [Task P073-T02: Decouple function name resolution](tasks/task073-02-correlation.md) |
+| `in-progress` | [Task P073-T02: Decouple function name resolution](tasks/task073-02-correlation.md) |
 | `not-started` | [Task P073-T03: Implement provider options and controlled request customization](tasks/task073-03-options.md) |
 | `not-started` | [Task P073-T04: Align DI, ownership, errors and telemetry](tasks/task073-04-di-errors.md) |
 | `not-started` | [Task P073-T05: Verify portable public API and migration](tasks/task073-05-compatibility.md) |

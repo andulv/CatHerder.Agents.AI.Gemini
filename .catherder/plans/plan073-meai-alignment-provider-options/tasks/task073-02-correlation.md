@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 073-02 - Decouple function name resolution"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T18:53:10+00:00
 ---
 ## Required Context
 
