@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Release metadata and checklist"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:03:00+01:00
-updated: 2026-12-03T19:03:00+01:00
+updated: 2026-12-03T19:04:00+01:00
 ---
 ## Required Context
 

@@ -32,3 +32,6 @@ Thumbs.db
 tmp-symlink-to-catherder-instructions-repo
 docker/kreuzberg/config/
 docker/kreuzberg/workspace/
+
+# Generated package artifacts
+artifacts/

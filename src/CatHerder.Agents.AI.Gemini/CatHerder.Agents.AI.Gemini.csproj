@@ -6,11 +6,15 @@
     <Nullable>enable</Nullable>
     <PackageId>CatHerder.Agents.AI.Gemini</PackageId>
     <Title>CatHerder Agent Framework Gemini</Title>
-    <Description>Microsoft Agent Framework and Microsoft.Extensions.AI chat client for the Google Gemini Interactions API.</Description>
+    <Description>Microsoft Agent Framework and Microsoft.Extensions.AI adapters for Gemini Interactions, GenerateContent and hosted files.</Description>
     <PackageTags>AI;Agents;Gemini;Google;Microsoft.Extensions.AI;Microsoft.AgentFramework;IChatClient</PackageTags>
     <Authors>CatHerder contributors</Authors>
     <Company>CatHerder contributors</Company>
-    <Version>0.1.0-preview.1</Version>
+    <Version>0.1.0-preview.2</Version>
+    <RepositoryUrl>https://github.com/andulv/CatHerder.Agents.AI.Gemini</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/andulv/CatHerder.Agents.AI.Gemini</PackageProjectUrl>
+    <PackageReleaseNotes>Correct persisted tool names, hosted tool content and stream failures; add supplemental official Google.GenAI adapters. See CHANGELOG.md in the repository.</PackageReleaseNotes>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageOutputPath>$(MSBuildThisFileDirectory)..\..\artifacts\packages</PackageOutputPath>

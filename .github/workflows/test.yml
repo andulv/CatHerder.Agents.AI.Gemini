@@ -21,8 +21,12 @@ jobs:
         run: dotnet build CatHerder.Agents.AI.Gemini.slnx -c Release --no-restore
       - name: Unit tests
         run: dotnet test tests/CatHerder.Agents.AI.Gemini.UnitTests -c Release --no-build --logger trx
+      - name: Check credential-gated integration tests
+        run: dotnet test tests/CatHerder.Agents.AI.Gemini.IntegrationTests -c Release --no-build --logger trx
       - name: Pack
         run: dotnet pack src/CatHerder.Agents.AI.Gemini -c Release --no-build
+      - name: Verify package contents and independent install
+        run: bash scripts/verify-package-install.sh artifacts/packages/*.nupkg
       - uses: actions/upload-artifact@v4
         if: always()
         with:

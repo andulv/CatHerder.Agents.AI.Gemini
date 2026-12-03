@@ -1,8 +1,10 @@
 # CatHerder.Agents.AI.Gemini
 
+[![Build, test and pack](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/workflows/test.yml/badge.svg)](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/workflows/test.yml)
+
 `CatHerder.Agents.AI.Gemini` provides a Microsoft Agent Framework / `Microsoft.Extensions.AI` `IChatClient` implementation for the Google Gemini Interactions API.
 
-This package is preview-quality. It targets the Interactions API, not the older Gemini Generative API wrapper packages.
+This package is preview-quality. Interactions remains the default path. Supplemental official Google.GenAI adapters expose GenerateContent and hosted files without replacing Interactions.
 
 ## Quick Start
 
@@ -20,6 +22,52 @@ var response = await client.GetResponseAsync([
 
 Console.WriteLine(response.Text);
 ```
+
+## Supplemental official Google.GenAI adapters
+
+These APIs wrap the official SDK, not the Interactions API. Use the same
+`IChatClient` and MAF abstractions with a separate provider transport.
+
+```csharp
+using CatHerder.Agents.AI.Gemini;
+using Microsoft.Extensions.AI;
+
+using var chat = GeminiGenerateContentChatClientExtensions.CreateGeminiGenerateContentChatClient(
+    Environment.GetEnvironmentVariable("GOOGLE_API_KEY")!,
+    "gemini-3.8-flash");
+var response = await chat.GetResponseAsync([new ChatMessage(ChatRole.User, "Say hello.")]);
+```
+
+To reuse an SDK client (including a caller-configured Vertex client for chat):
+
+```csharp
+using var sdk = new Google.GenAI.Client(apiKey: apiKey, vertexAI: false);
+using var chat = sdk.AsGeminiGenerateContentChatClient(modelId);
+```
+
+The factory owns its SDK client. Extensions over a caller-provided Client borrow
+it by default; use `disposeClient: true` only to transfer ownership.
+Extensions over Models and Files always borrow their parent client.
+
+Hosted-file operations use MEAI's experimental `IHostedFileClient` contract
+(diagnostic MEAI001) and the official SDK. Opt in explicitly in your code.
+For example, inside a method annotated `[Experimental("MEAI001")]`:
+
+```csharp
+using var files = sdk.AsGeminiHostedFileClient();
+using var data = File.OpenRead("document.pdf");
+var uploaded = await files.UploadAsync(data, "application/pdf", "document.pdf");
+var info = await files.GetFileInfoAsync(uploaded.FileId);
+await files.DeleteAsync(uploaded.FileId);
+```
+
+The adapter also exposes list and download operations. The provider can restrict
+download by file type and authentication. Hosted Files require the Developer API,
+not Vertex. Do not send hosted-file IDs to the Interactions client: its inline-media
+policy is unchanged. GenerateContent retains SDK request mapping, errors, streaming
+and disposal semantics. It does not implement server-side Interactions IDs.
+See the [parity matrix](.catherder/plans/plan070-official-google-genai-adapters/data/adapter-parity-matrix.md)
+for known differences and unverified parity.
 
 ## ChatClientAgent
 
@@ -186,11 +234,33 @@ throw `NotSupportedException`. True or unset preserves the provider default.
 The provider determines whether a model accepts each option. Live verification of
 seed and tool choice requires an API key and compatible model.
 
+## Build, package and compatibility
+
+Standalone builds target .NET 11 and pin Microsoft.Agents.AI 1.28.0 and
+Google.GenAI 2.2.0 in Directory.Packages.props. When included as a submodule,
+the parent repository's central package versions are used. Compatibility with
+other parent versions must be checked separately.
+
+```bash
+bash scripts/verify-package.sh
+```
+
+This builds the solution, runs the offline unit suite, packs the current version
+and installs the resulting package in a new consumer outside the source tree.
+NuGet restore uses package feeds; no live Gemini API credentials or calls are required.
+The build produces `artifacts/packages/CatHerder.Agents.AI.Gemini.0.1.0-preview.2.nupkg`.
+The tracked preview.1 file in packages/ is historical, not the current build.
+
+See [CHANGELOG.md](CHANGELOG.md) and [release checklist](docs/release.md).
+Version 0.1.0-preview.2 is a release candidate for review, not a published package.
+
 ## Current Limitations
+
+The following limits apply to the Interactions client unless stated otherwise.
 
 - Google AI Studio API-key authentication only.
 - Audio is input-only; model audio output is not mapped.
-- Vertex AI auth is not implemented yet.
+- Vertex AI auth is not implemented in Interactions. The supplemental SDK chat adapter can wrap a caller-configured Vertex client; live Vertex compatibility is unverified.
 - Public low-level request/response DTOs are intentionally internal.
 - Interactions uses provider-stored conversation IDs. This client does not expose
   explicit store/retention control, interaction deletion, resumption or cancellation

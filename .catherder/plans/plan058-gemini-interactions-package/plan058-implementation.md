@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 058 - finish standalone package release readiness"
 status: active
 created: 2026-05-06T17:42:54+02:00
-updated: 2026-12-03T19:03:00+01:00
+updated: 2026-12-03T19:04:00+01:00
 ---
 # Plan 058 Implementation — Remaining Publication Readiness
 
@@ -19,8 +19,8 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 |---|---|
 | `implemented` | [Task P058-T25: Standalone CI](tasks/task058-25-standalone-ci.md) |
 | `in-progress` | [Task P058-T26: Verify package contents and independent consumer](tasks/task058-26-package-install.md) |
-| `not-started` | [Task P058-T27: Release metadata and checklist](tasks/task058-27-release-readiness.md) |
-| `not-started` | [Task P058-T28: Compatibility and limitations](tasks/task058-28-compatibility-docs.md) |
+| `in-progress` | [Task P058-T27: Release metadata and checklist](tasks/task058-27-release-readiness.md) |
+| `in-progress` | [Task P058-T28: Compatibility and limitations](tasks/task058-28-compatibility-docs.md) |
 
 ## 2. Task Parallelism
 

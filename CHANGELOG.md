@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.1.0-preview.2 — unpublished review candidate
+
+### Added
+- Official Google.GenAI 2.2.0 GenerateContent and experimental MEAI hosted-file adapters, with explicit SDK ownership.
+- Standalone .NET 11 CI, clean-package install check and credential-gated integration test verification.
+- Seed and tool-selection options, typed thought summaries and protected signatures.
+
+### Fixed
+- Persisted function-result names resolve from genuine CLR and JSON string metadata.
+- Function-name map retry, cancellation and early-disposal behavior verified through real MAF sessions.
+- Streaming hosted tools retain later argument deltas and emit completed step content.
+
+### Breaking behavior
+- Built-in tools use dedicated or base MEAI hosted-tool content types. Previously persisted informational function records may need migration by the host.
+- Provider failures and incomplete streams now throw. Unknown output types and unsupported options fail explicitly instead of silently disappearing.
+- Unsupported frequency/presence penalties and a single-tool-only restriction throw before HTTP.
+
+### Compatibility
+- .NET 11; standalone Microsoft.Agents.AI 1.28.0 and Google.GenAI 2.2.0.
+- Interactions remains the default. GenerateContent and Files are supplemental.
+- New live provider acceptance and parent CatHerder integration remain pending review.
+
+## 0.1.0-preview.1
+
+Historical extraction package. The checked-in binary predates later source changes.
