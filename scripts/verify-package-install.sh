@@ -72,6 +72,8 @@ PY
 
 export NUGET_PACKAGES="$scratch/nuget-cache"
 dotnet new console --framework net11.0 --no-restore -o "$scratch/consumer"
+# Host DI and HTTP factory implementations belong to the consumer, not the provider.
+sed -i '/<\/Project>/i\  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>' "$scratch/consumer/consumer.csproj"
 dotnet add "$scratch/consumer/consumer.csproj" package CatHerder.Agents.AI.Gemini --version "$version" --no-restore
 cat > "$scratch/consumer/Program.cs" <<'CS'
 using System.Diagnostics.CodeAnalysis;
@@ -105,10 +107,11 @@ internal static class Program
             throw new InvalidOperationException("Installed hosted-file adapter missing SDK service.");
 
         var services = new ServiceCollection();
-        services.AddChatClient(_ => new HttpClient(new Endpoint())
-        {
-            BaseAddress = new Uri("https://example.invalid/v1beta/"),
-        }.AsGeminiInteractionsChatClient("gemini-probe", disposeHttpClient: true,
+        services.AddHttpClient("gemini", http =>
+            http.BaseAddress = new Uri("https://example.invalid/v1beta/"))
+            .ConfigurePrimaryHttpMessageHandler(() => new Endpoint());
+        services.AddChatClient(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("gemini")
+            .AsGeminiInteractionsChatClient("gemini-probe", disposeHttpClient: true,
             options: new GeminiInteractionsChatClientOptions
             {
                 RequestDefaults = new() { IncludeThinkingSummaries = false }

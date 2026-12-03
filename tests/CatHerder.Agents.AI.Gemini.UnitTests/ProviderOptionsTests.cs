@@ -145,6 +145,23 @@ public sealed class ProviderOptionsTests
         Assert.True(endpoint.Disposed);
     }
 
+    [Fact]
+    public async Task FactoryPooledHandlerRemainsUsableAfterAdapterDisposal()
+    {
+        using var endpoint = new Endpoint();
+        var services = new ServiceCollection();
+        services.AddHttpClient("gemini", http =>
+            http.BaseAddress = new Uri("https://example.invalid/v1beta/"))
+            .ConfigurePrimaryHttpMessageHandler(() => endpoint);
+        using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+        using (var chat = factory.CreateClient("gemini").AsGeminiInteractionsChatClient("mock", disposeHttpClient: true))
+            Assert.Equal("ok", (await chat.GetResponseAsync([new ChatMessage(ChatRole.User, "one")])).Text);
+        Assert.False(endpoint.Disposed);
+        using var second = factory.CreateClient("gemini").AsGeminiInteractionsChatClient("mock", disposeHttpClient: true);
+        Assert.Equal("ok", (await second.GetResponseAsync([new ChatMessage(ChatRole.User, "two")])).Text);
+    }
+
     private static HttpClient Http(HttpMessageHandler handler)
         => new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.invalid/v1beta/") };
 

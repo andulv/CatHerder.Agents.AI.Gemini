@@ -30,4 +30,8 @@
     <ProjectReference Include="..\..\src\CatHerder.Agents.AI.Gemini\CatHerder.Agents.AI.Gemini.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Exercise host DI and IHttpClientFactory without adding runtime package dependencies. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 </Project>
