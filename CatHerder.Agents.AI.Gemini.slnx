@@ -6,4 +6,7 @@
     <Project Path="tests/CatHerder.Agents.AI.Gemini.IntegrationTests/CatHerder.Agents.AI.Gemini.IntegrationTests.csproj" />
     <Project Path="tests/CatHerder.Agents.AI.Gemini.UnitTests/CatHerder.Agents.AI.Gemini.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/GeminiLatencyBenchmarks/GeminiLatencyBenchmarks.csproj" />
+  </Folder>
 </Solution>
