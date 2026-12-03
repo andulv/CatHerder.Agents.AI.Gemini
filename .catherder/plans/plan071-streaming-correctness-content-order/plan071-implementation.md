@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 071 - execute streaming correctness and content ordering"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:50:17+00:00
+updated: 2026-12-03T20:31:00+01:00
 ---
 # Plan 071 Implementation — Streaming correctness and content ordering
 

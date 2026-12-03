@@ -3,7 +3,7 @@ type: task
 description: "Task 071-04 - Verify protocol and MAF tool-loop regression"
 status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:50:17+00:00
+updated: 2026-12-03T20:31:00+01:00
 ---
 ## Required Context
 
@@ -38,6 +38,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 Added direct mixed-media ordering parity, incomplete/filtered call suppression, duplicate terminal usage, late/malformed arguments and non-stream duplicate call validation, unsupported role and real MAF tool loops in both modes. Tightened terminal fallback to requires_action only for unfinished local calls. Existing Plan 065 retry/cancellation tests remain in the suite. README and changelog updated.
 
 ## Executor Verification
+
+Final CI [47178029520](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47178029520), commit 72f640f: 169/169 unit tests, zero build warnings/errors, pack and independent consumer passed. 11 credential-gated integration tests skipped. All new regression cases passed, including actual MAF tool loops. Independent review remains pending. No parent changes or live calls.
 
 CI [47178029520](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47178029520), commit 72f640f: 169/169 unit tests passed, 0 warnings/errors, package and independent install passed, 11 live tests skipped. All 20 new cases passed, including real MAF two-call loops in both modes. Existing retry, failure and cancellation tests passed. Terminal fallback is restricted to requires_action. Independent review and live checks remain pending. HTTP error unification remains with Plan 073.
 
