@@ -85,6 +85,11 @@ var agent = chatClient.AsAIAgent(
     name: "GeminiAssistant");
 ```
 
+The standard `AsAIAgent` extension comes from MAF. For a custom `clientFactory`,
+use `chatClient.AsGeminiAIAgent(...)`. The previous Gemini `AsAIAgent` overloads
+remain available as static methods on `GeminiInteractionsChatClientExtensions`.
+This avoids ambiguous extension resolution when both namespaces are imported.
+
 ## Streaming
 
 ```csharp

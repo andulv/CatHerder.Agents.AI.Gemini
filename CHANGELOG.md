@@ -13,6 +13,7 @@
 - Streaming hosted tools retain later argument deltas and emit completed step content.
 
 ### Breaking behavior
+- Standard `AsAIAgent` extension calls now resolve to MAF. For a custom `clientFactory`, use `AsGeminiAIAgent`; the previous static overload signatures remain available.
 - Built-in tools use dedicated or base MEAI hosted-tool content types. Previously persisted informational function records may need migration by the host.
 - Provider failures and incomplete streams now throw. Unknown output types and unsupported options fail explicitly instead of silently disappearing.
 - Unsupported frequency/presence penalties and a single-tool-only restriction throw before HTTP.

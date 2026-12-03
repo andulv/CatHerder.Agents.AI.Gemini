@@ -62,4 +62,35 @@ public sealed class GeminiInteractionsChatClientExtensionsTests
 
         Assert.Throws<ArgumentException>(() => new GeminiInteractionsChatClient(httpClient, ""));
     }
+
+    [Fact]
+    public void AsGeminiAIAgent_InvokesCustomClientFactory()
+    {
+        using var httpClient = new HttpClient { BaseAddress = new Uri("https://example.test/v1beta/") };
+        using var client = httpClient.AsGeminiInteractionsChatClient("gemini-test-model");
+        IChatClient? received = null;
+
+        var agent = client.AsGeminiAIAgent(
+            name: "GeminiAgent",
+            clientFactory: input => { received = input; return input; });
+
+        Assert.Same(client, received);
+        Assert.IsType<ChatClientAgent>(agent);
+        Assert.NotNull(agent.ChatClient);
+    }
+
+    [Fact]
+    public void LegacyStaticAsAIAgent_InvokesCustomClientFactory()
+    {
+        using var httpClient = new HttpClient { BaseAddress = new Uri("https://example.test/v1beta/") };
+        using var client = httpClient.AsGeminiInteractionsChatClient("gemini-test-model");
+        IChatClient? received = null;
+
+        var agent = GeminiInteractionsChatClientExtensions.AsAIAgent(
+            client, new ChatClientAgentOptions(),
+            clientFactory: input => { received = input; return input; });
+
+        Assert.Same(client, received);
+        Assert.IsType<ChatClientAgent>(agent);
+    }
 }

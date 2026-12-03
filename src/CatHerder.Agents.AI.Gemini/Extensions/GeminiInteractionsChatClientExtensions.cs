@@ -47,10 +47,10 @@ public static class GeminiInteractionsChatClientExtensions
     }
 
     /// <summary>
-    /// Creates a <see cref="ChatClientAgent" /> backed by this chat client.
+    /// Creates an agent using the optional custom client factory. Retained as a static compatibility entry point.
     /// </summary>
     public static ChatClientAgent AsAIAgent(
-        this IChatClient client,
+        IChatClient client,
         string? instructions = null,
         string? name = null,
         string? description = null,
@@ -61,7 +61,8 @@ public static class GeminiInteractionsChatClientExtensions
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        return client.AsAIAgent(
+        return AsAIAgent(
+            client,
             new ChatClientAgentOptions
             {
                 Name = name,
@@ -80,10 +81,10 @@ public static class GeminiInteractionsChatClientExtensions
     }
 
     /// <summary>
-    /// Creates a <see cref="ChatClientAgent" /> backed by this chat client.
+    /// Creates an agent from options. Retained as a static compatibility entry point.
     /// </summary>
     public static ChatClientAgent AsAIAgent(
-        this IChatClient client,
+        IChatClient client,
         ChatClientAgentOptions options,
         Func<IChatClient, IChatClient>? clientFactory = null,
         ILoggerFactory? loggerFactory = null,
@@ -95,4 +96,30 @@ public static class GeminiInteractionsChatClientExtensions
         var chatClient = clientFactory is null ? client : clientFactory(client);
         return new ChatClientAgent(chatClient, options, loggerFactory, services);
     }
+
+    /// <summary>
+    /// Creates a Gemini-backed agent with an optional custom chat-client factory.
+    /// Use the standard MAF AsAIAgent extension when no custom factory is required.
+    /// </summary>
+    public static ChatClientAgent AsGeminiAIAgent(
+        this IChatClient client,
+        string? instructions = null,
+        string? name = null,
+        string? description = null,
+        IList<AITool>? tools = null,
+        Func<IChatClient, IChatClient>? clientFactory = null,
+        ILoggerFactory? loggerFactory = null,
+        IServiceProvider? services = null)
+        => AsAIAgent(client, instructions, name, description, tools, clientFactory, loggerFactory, services);
+
+    /// <summary>
+    /// Creates a Gemini-backed agent from options with an optional custom chat-client factory.
+    /// </summary>
+    public static ChatClientAgent AsGeminiAIAgent(
+        this IChatClient client,
+        ChatClientAgentOptions options,
+        Func<IChatClient, IChatClient>? clientFactory = null,
+        ILoggerFactory? loggerFactory = null,
+        IServiceProvider? services = null)
+        => AsAIAgent(client, options, clientFactory, loggerFactory, services);
 }
