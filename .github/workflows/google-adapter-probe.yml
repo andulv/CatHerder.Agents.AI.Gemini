@@ -1,0 +1,31 @@
+name: Google adapter package probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/google-adapter-probe.yml'
+      - '.catherder/plans/plan070-official-google-genai-adapters/data/official-adapter-probe.cs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - name: Probe pinned SDK
+        shell: bash
+        run: |
+          dotnet new console -f net11.0 -o "$RUNNER_TEMP/google-probe"
+          dotnet add "$RUNNER_TEMP/google-probe/google-probe.csproj" package Google.GenAI --version 2.2.0
+          cp .catherder/plans/plan070-official-google-genai-adapters/data/official-adapter-probe.cs "$RUNNER_TEMP/google-probe/Program.cs"
+          dotnet run --project "$RUNNER_TEMP/google-probe" -c Release
+      - name: Generate package addition using dotnet CLI
+        shell: bash
+        run: |
+          dotnet add src/CatHerder.Agents.AI.Gemini/CatHerder.Agents.AI.Gemini.csproj package Google.GenAI --version 2.2.0
+          git diff -- Directory.Packages.props src/CatHerder.Agents.AI.Gemini/CatHerder.Agents.AI.Gemini.csproj

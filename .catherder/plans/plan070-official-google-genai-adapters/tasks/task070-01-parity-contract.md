@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 070-01 — establish the official-adapter parity matrix and public API contract"
-status: not-started
+status: in-progress
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-11-28T04:04:00+01:00
+updated: 2026-12-03T18:58:00+01:00
 ---
 ## Required Context
 - `gemini-api-dev`
@@ -39,6 +39,8 @@ Research, package API inspection, offline scratch probes, and plan `data/` evide
 # Execution
 
 ## Executor Notes
+
+The source review of official adapters supports the supplemental approach. Use a temporary CI scratch probe because the current execution environment has no .NET SDK or NuGet access. Validate the pinned 2.2.0 package, metadata, request mapping and file adapter without network calls to Google. Obtain the CLI-generated package reference diff separately in the same CI run.
 
 ## Executor Verification
 
