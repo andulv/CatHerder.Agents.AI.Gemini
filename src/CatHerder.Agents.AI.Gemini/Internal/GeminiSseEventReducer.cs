@@ -327,9 +327,16 @@ internal sealed class GeminiSseEventReducer
         {
             // A length/content-filter termination may leave an unfinished call.
             // Never expose that call as executable; completed steps remain intact.
-            if (entry.Value.Type == "function_call" &&
-                (finishReason == ChatFinishReason.Length || finishReason == ChatFinishReason.ContentFilter))
-                continue;
+            if (entry.Value.Type == "function_call" && !entry.Value.Completed)
+            {
+                if (finishReason == ChatFinishReason.Length || finishReason == ChatFinishReason.ContentFilter)
+                    continue;
+                // A requires_action terminal is an authoritative completion fallback
+                // for compatible streams that omit step.stop. Other terminal states
+                // must not turn an unfinished call into an executable call.
+                if (finishReason != ChatFinishReason.ToolCalls)
+                    throw Protocol("Gemini terminated with an unfinished function call.", eventType, "$.interaction.status");
+            }
             CompleteStep(entry.Value, updates);
         }
 

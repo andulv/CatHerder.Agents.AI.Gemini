@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
+using Microsoft.Agents.AI;
 
 namespace CatHerder.Agents.AI.Gemini.UnitTests;
 
@@ -154,6 +155,182 @@ public sealed class StreamingCorrectnessTests
         var updates = await Read(client);
         Assert.Equal("{\"key\":", string.Concat(updates.Select(u => u.Text)));
         Assert.Equal(ChatFinishReason.Length, updates.ToChatResponse().FinishReason);
+    }
+
+    [Fact]
+    public async Task StreamingAndNonStreamingMixedContentHaveEquivalentOrder()
+    {
+        const string image = """{"type":"image","mime_type":"image/png","data":"AQID"}""";
+        using var nonstream = new Endpoint("""
+            {"id":"i","status":"requires_action","steps":[
+              {"type":"thought","summary":[{"type":"text","text":"reason"}]},
+              {"type":"model_output","content":[{"type":"text","text":"before "},IMAGE]},
+              {"type":"function_call","id":"c1","name":"lookup","arguments":{"n":1}},
+              {"type":"function_call","id":"c2","name":"lookup","arguments":{"n":2}},
+              {"type":"model_output","content":[{"type":"text","text":"after"}]}
+            ]}
+            """.Replace("IMAGE", image));
+        using var stream = new Endpoint(Sse(
+            ("step.start", """{"index":0,"step":{"type":"thought","summary":[{"type":"text","text":"reason"}]}}"""),
+            ("step.stop", """{"index":0}"""),
+            ("step.start", """{"index":1,"step":{"type":"model_output"}}"""),
+            ("step.delta", """{"index":1,"delta":{"type":"text","text":"before "}}"""),
+            ("step.delta", "{\"index\":1,\"delta\":" + image + "}"),
+            ("step.stop", """{"index":1}"""),
+            ("step.start", """{"index":2,"step":{"type":"function_call","id":"c1","name":"lookup","arguments":{"n":1}}}"""),
+            ("step.stop", """{"index":2}"""),
+            ("step.start", """{"index":3,"step":{"type":"function_call","id":"c2","name":"lookup","arguments":{}}}"""),
+            ("step.delta", """{"index":3,"delta":{"type":"arguments_delta","arguments":"{\"n\":2}"}}"""),
+            ("step.stop", """{"index":3}"""),
+            ("step.start", """{"index":4,"step":{"type":"model_output"}}"""),
+            ("step.delta", """{"index":4,"delta":{"type":"text","text":"after"}}"""),
+            ("step.stop", """{"index":4}"""),
+            ("interaction.completed", """{"interaction":{"id":"i","status":"requires_action"}}""")), true);
+        using var http1 = Http(nonstream);
+        using var http2 = Http(stream);
+        using var client1 = new GeminiInteractionsChatClient(http1, "mock");
+        using var client2 = new GeminiInteractionsChatClient(http2, "mock");
+        var response = await client1.GetResponseAsync([new ChatMessage(ChatRole.User, "test")]);
+        var updates = await Read(client2);
+        string Describe(AIContent item) => item switch
+        {
+            TextContent t => "text:" + t.Text,
+            TextReasoningContent t => "thought:" + t.Text,
+            DataContent d => "image:" + Convert.ToBase64String(d.Data.Span),
+            FunctionCallContent f => "call:" + f.CallId + ":" + f.Arguments!["n"],
+            _ => item.GetType().Name,
+        };
+        var expected = new[] { "thought:reason", "text:before ", "image:AQID", "call:c1:1", "call:c2:2", "text:after" };
+        Assert.Equal(expected, response.Messages.SelectMany(m => m.Contents).Select(Describe));
+        Assert.Equal(expected, updates.SelectMany(u => u.Contents).Select(Describe));
+        Assert.Equal(ChatFinishReason.ToolCalls, response.FinishReason);
+        Assert.Equal(ChatFinishReason.ToolCalls, updates.ToChatResponse().FinishReason);
+    }
+
+    [Theory]
+    [InlineData("incomplete")]
+    [InlineData("content_filter")]
+    public void TruncatedUnfinishedCallIsNotExecutable(string status)
+    {
+        var reducer = new GeminiSseEventReducer(null);
+        Reduce(reducer, "step.start", """{"index":0,"step":{"type":"function_call","id":"c","name":"lookup","arguments":{"n":1}}}""");
+        Reduce(reducer, "step.delta", """{"index":0,"delta":{"type":"arguments_delta","arguments":"{\"n\":"}}""");
+        var updates = Reduce(reducer, "interaction.completed", JsonSerializer.Serialize(new { interaction = new { status } }));
+        Assert.Empty(updates.SelectMany(u => u.Contents).OfType<FunctionCallContent>());
+        Assert.Equal(status == "incomplete" ? ChatFinishReason.Length : ChatFinishReason.ContentFilter, Assert.Single(updates).FinishReason);
+    }
+
+    [Fact]
+    public void MalformedReplacementCannotFallBackToInitialArguments()
+    {
+        var reducer = new GeminiSseEventReducer(null);
+        Assert.Empty(Reduce(reducer, "step.start", """{"index":0,"step":{"type":"function_call","id":"c","name":"lookup","arguments":{"n":1}}}"""));
+        Reduce(reducer, "step.delta", """{"index":0,"delta":{"type":"arguments_delta","arguments":"{\"n\":"}}""");
+        Assert.Throws<GeminiProtocolException>(() => Reduce(reducer, "step.stop", """{"index":0}"""));
+    }
+
+    [Fact]
+    public void CompletedStepRejectsLateArgumentChanges()
+    {
+        var reducer = new GeminiSseEventReducer(null);
+        Reduce(reducer, "step.start", """{"index":0,"step":{"type":"function_call","id":"c","name":"lookup","arguments":{}}}""");
+        Assert.Single(Reduce(reducer, "step.stop", """{"index":0}""").SelectMany(u => u.Contents).OfType<FunctionCallContent>());
+        Assert.Throws<GeminiProtocolException>(() => Reduce(reducer, "step.delta",
+            """{"index":0,"delta":{"type":"function_call","arguments":{"n":2}}}"""));
+    }
+
+    [Fact]
+    public void DuplicateTerminalDoesNotRepeatCallOrUsage()
+    {
+        var reducer = new GeminiSseEventReducer(null);
+        Reduce(reducer, "step.start", """{"index":0,"step":{"type":"function_call","id":"c","name":"lookup","arguments":{}}}""");
+        Reduce(reducer, "step.stop", """{"index":0}""");
+        const string terminal = """{"interaction":{"status":"requires_action","usage":{"total_tokens":5}}}""";
+        var first = Reduce(reducer, "interaction.completed", terminal);
+        Assert.Single(first.SelectMany(u => u.Contents).OfType<UsageContent>());
+        Assert.Empty(Reduce(reducer, "interaction.completed", terminal));
+    }
+
+    [Fact]
+    public async Task NonStreamingDuplicateCallIdsAreRejected()
+    {
+        using var handler = new Endpoint("""
+            {"status":"requires_action","steps":[
+              {"type":"function_call","id":"same","name":"lookup","arguments":{}},
+              {"type":"function_call","id":"same","name":"lookup","arguments":{}}
+            ]}
+            """);
+        using var http = Http(handler);
+        using var client = new GeminiInteractionsChatClient(http, "mock");
+        await Assert.ThrowsAsync<GeminiProtocolException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.User, "test")]));
+    }
+
+    [Fact]
+    public async Task UnsupportedRoleFailsBeforeHttp()
+    {
+        using var handler = new Endpoint(Ok);
+        using var http = Http(handler);
+        using var client = new GeminiInteractionsChatClient(http, "mock");
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            client.GetResponseAsync([new ChatMessage(new ChatRole("custom"), "test")]));
+        Assert.Null(handler.Body);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MafInvokesEachCompleteCallOnceWithFinalArguments(bool streaming)
+    {
+        var first = streaming ? Sse(
+            ("interaction.created", """{"interaction":{"id":"i1","status":"in_progress","model":"mock"}}"""),
+            ("step.start", """{"index":0,"step":{"type":"function_call","id":"c1","name":"lookup","arguments":{"n":0}}}"""),
+            ("step.delta", """{"index":0,"delta":{"type":"arguments_delta","arguments":"{\"n\":1}"}}"""),
+            ("step.stop", """{"index":0}"""),
+            ("step.stop", """{"index":0}"""),
+            ("step.start", """{"index":1,"step":{"type":"function_call","id":"c2","name":"lookup","arguments":{}}}"""),
+            ("step.delta", """{"index":1,"delta":{"type":"arguments_delta","arguments":"{\"n\":2}"}}"""),
+            ("step.stop", """{"index":1}"""),
+            ("interaction.completed", """{"interaction":{"id":"i1","status":"requires_action"}}"""))
+            : """{"id":"i1","status":"requires_action","steps":[{"type":"function_call","id":"c1","name":"lookup","arguments":{"n":1}},{"type":"function_call","id":"c2","name":"lookup","arguments":{"n":2}}]}""";
+        var second = streaming ? Sse(
+            ("step.delta", """{"index":0,"delta":{"type":"text","text":"ok"}}"""),
+            Terminal()) : Ok;
+        using var handler = new QueueEndpoint(streaming, first, second);
+        using var http = Http(handler);
+        using var client = new GeminiInteractionsChatClient(http, "mock");
+        var observed = new System.Collections.Concurrent.ConcurrentBag<int>();
+        var tool = AIFunctionFactory.Create((int n) => { observed.Add(n); return n; }, name: "lookup");
+        var agent = client.AsAIAgent(tools: [tool]);
+        var session = await agent.CreateSessionAsync();
+        if (streaming)
+        {
+            var updates = new List<string>();
+            await foreach (var update in agent.RunStreamingAsync("test", session)) updates.Add(update.Text);
+            Assert.Equal("ok", string.Concat(updates));
+        }
+        else Assert.Equal("ok", (await agent.RunAsync("test", session)).Text);
+        Assert.Equal(new[] { 1, 2 }, observed.Order());
+        Assert.Equal(2, handler.Bodies.Count);
+        var followup = JsonNode.Parse(handler.Bodies[1])!["input"]!.AsArray();
+        var results = followup.Where(n => n!["type"]!.GetValue<string>() == "function_result").ToArray();
+        Assert.Equal(2, results.Length);
+        Assert.All(results, n => Assert.Equal("lookup", n!["name"]!.GetValue<string>()));
+    }
+
+    private sealed class QueueEndpoint(bool streaming, params string[] responses) : HttpMessageHandler
+    {
+        private readonly Queue<string> _responses = new(responses);
+        public List<string> Bodies { get; } = [];
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Bodies.Add(await request.Content!.ReadAsStringAsync(ct));
+            return new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(_responses.Dequeue(), Encoding.UTF8,
+                    streaming ? "text/event-stream" : "application/json"),
+            };
+        }
     }
 
     private static IReadOnlyList<ChatResponseUpdate> Reduce(GeminiSseEventReducer reducer, string type, string json)

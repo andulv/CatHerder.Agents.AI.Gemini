@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 071-04 - Verify protocol and MAF tool-loop regression"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T18:48:40+00:00
 ---
 ## Required Context
 
@@ -34,6 +34,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 # Execution
 
 ## Executor Notes
+
+Added direct mixed-media ordering parity, incomplete/filtered call suppression, duplicate terminal usage, late/malformed arguments and non-stream duplicate call validation, unsupported role and real MAF tool loops in both modes. Tightened terminal fallback to requires_action only for unfinished local calls. Existing Plan 065 retry/cancellation tests remain in the suite. README and changelog updated.
 
 ## Executor Verification
 

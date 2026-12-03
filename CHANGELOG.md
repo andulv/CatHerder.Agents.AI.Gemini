@@ -8,6 +8,7 @@
 - Seed and tool-selection options, typed thought summaries and protected signatures.
 
 ### Fixed
+- Preserve streaming whitespace and ordered response/replay content; finalize local calls only at completion, reject duplicate/conflicting IDs, and enumerate request messages once. Report truncation through finish reason rather than synthetic answer text (Plan 071).
 - Persisted function-result names resolve from genuine CLR and JSON string metadata.
 - Function-name map retry, cancellation and early-disposal behavior verified through real MAF sessions.
 - Streaming hosted tools retain later argument deltas and emit completed step content.

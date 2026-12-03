@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 071-03 - Preserve ordered content and finish semantics"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:46:18+00:00
+updated: 2026-12-03T18:48:40+00:00
 ---
 ## Required Context
 
@@ -36,6 +36,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 ## Executor Notes
 
 ## Executor Verification
+
+CI [47177593743](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47177593743), commit 5433bca: 159/159 offline unit tests passed, zero build warnings/errors, pack and independent consumer passed; 11 live integration tests skipped. All 10 red baseline tests now pass. T04 adds end-to-end parity and tool-loop cases. Independent review pending.
 
 ## Reviewer Verification
 

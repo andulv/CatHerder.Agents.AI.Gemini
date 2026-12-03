@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 071 - execute streaming correctness and content ordering"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:46:18+00:00
+updated: 2026-12-03T18:48:40+00:00
 ---
 # Plan 071 Implementation — Streaming correctness and content ordering
 
@@ -18,9 +18,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | Status | Task |
 |---|---|
 | `implemented` | [Task P071-T01: Reproduce and characterize streaming defects](tasks/task071-01-reproduce.md) |
-| `in-progress` | [Task P071-T02: Correct stream text and call finalization](tasks/task071-02-stream-finalization.md) |
-| `in-progress` | [Task P071-T03: Preserve ordered content and finish semantics](tasks/task071-03-response-order.md) |
-| `not-started` | [Task P071-T04: Verify protocol and MAF tool-loop regression](tasks/task071-04-contract-regression.md) |
+| `implemented` | [Task P071-T02: Correct stream text and call finalization](tasks/task071-02-stream-finalization.md) |
+| `implemented` | [Task P071-T03: Preserve ordered content and finish semantics](tasks/task071-03-response-order.md) |
+| `in-progress` | [Task P071-T04: Verify protocol and MAF tool-loop regression](tasks/task071-04-contract-regression.md) |
 
 ## 2. Task Parallelism
 

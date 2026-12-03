@@ -101,6 +101,20 @@ await foreach (var update in client.GetStreamingResponseAsync([
 }
 ```
 
+## Streaming content and finish reasons
+
+The Interactions adapter preserves model text exactly, including whitespace,
+and keeps text, reasoning, images and tool records in their original order.
+Local function calls are emitted only once at a completed step (or a compatible
+`requires_action` terminal event). Partial argument fragments are not executable.
+Duplicate call IDs, conflicting call identities and late argument changes are
+protocol errors. Duplicate stop/terminal events do not repeat calls or usage.
+
+Length and content-filter termination use MEAI's `ChatFinishReason`.
+The adapter does not append a synthetic truncation warning to model text,
+including structured JSON output. The host may display a separate status indicator.
+An unfinished call at a length or content-filter terminal is not executable.
+
 ## Failure handling
 
 Provider-reported interaction failures throw `GeminiApiException`, including errors
