@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 076 - execute hosted-file integration and multimodal input"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:26:02+00:00
+updated: 2026-12-03T19:29:45+00:00
 ---
 # Plan 076 Implementation — Hosted-file integration and multimodal input
 
@@ -17,10 +17,10 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `in-progress` | [Task P076-T01: Verify Files-to-Interactions reference contract](tasks/task076-01-file-contract.md) |
-| `in-progress` | [Task P076-T02: Map hosted-file references](tasks/task076-02-hosted-input.md) |
-| `in-progress` | [Task P076-T03: Extend video and media-resolution input](tasks/task076-03-multimodal-input.md) |
-| `in-progress` | [Task P076-T04: Test reusable upload/reference workflow](tasks/task076-04-file-lifecycle.md) |
+| `implemented` | [Task P076-T01: Verify Files-to-Interactions reference contract](tasks/task076-01-file-contract.md) |
+| `implemented` | [Task P076-T02: Map hosted-file references](tasks/task076-02-hosted-input.md) |
+| `implemented` | [Task P076-T03: Extend video and media-resolution input](tasks/task076-03-multimodal-input.md) |
+| `implemented` | [Task P076-T04: Test reusable upload/reference workflow](tasks/task076-04-file-lifecycle.md) |
 
 ## 2. Task Parallelism
 
@@ -28,9 +28,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 ## 3. Acceptance Criteria
 
-- [ ] Verified hosted-file references usable through Interactions where supported.
-- [ ] Video input and documented media-resolution options with explicit model/format limits.
-- [ ] Clear file ownership, expiry, reference validation and tool-result media semantics.
-- [ ] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
-- [ ] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
+- [x] Verified hosted-file references usable through Interactions where supported.
+- [x] Video input and documented media-resolution options with explicit model/format limits.
+- [x] Clear file ownership, expiry, reference validation and tool-result media semantics.
+- [x] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
+- [x] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
 - [ ] Independent review accepts the work before completion.
