@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 072-02 - Implement explicit conversation-state policy"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:04:04+00:00
+updated: 2026-12-03T19:09:05+00:00
 ---
 ## Required Context
 
@@ -36,6 +36,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 ## Executor Notes
 
 ## Executor Verification
+
+CI [47181494032](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47181494032): 207/207 offline unit tests passed, zero warnings/errors, pack and independent install passed; 12 credential-gated integration tests skipped. Exact nonstream replay and strict documented SSE step assembly round-trip through MEAI JSON, direct standard MEAI tool loops and real MAF tool loops and two-turn sessions. Reject incompatible mode/model/continuation ID, missing raw history, unmatched results and ambiguous/incomplete steps. No claim of live provider acceptance; additional annotation/media delta forms require later work. No live calls or parent changes. Independent review pending.
 
 ## Reviewer Verification
 

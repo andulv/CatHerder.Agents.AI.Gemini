@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 072 - execute stateful and stateless execution with lossless replay"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:05:21+00:00
+updated: 2026-12-03T19:09:05+00:00
 ---
 # Plan 072 Implementation — Stateful and stateless execution with lossless replay
 
@@ -18,9 +18,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | Status | Task |
 |---|---|
 | `implemented` | [Task P072-T01: Establish state and replay contract](tasks/task072-01-state-contract.md) |
-| `in-progress` | [Task P072-T02: Implement explicit conversation-state policy](tasks/task072-02-state-policy.md) |
-| `in-progress` | [Task P072-T03: Preserve and replay provider steps](tasks/task072-03-durable-replay.md) |
-| `in-progress` | [Task P072-T04: Verify state modes through MEAI and MAF](tasks/task072-04-state-integration.md) |
+| `implemented` | [Task P072-T02: Implement explicit conversation-state policy](tasks/task072-02-state-policy.md) |
+| `implemented` | [Task P072-T03: Preserve and replay provider steps](tasks/task072-03-durable-replay.md) |
+| `implemented` | [Task P072-T04: Verify state modes through MEAI and MAF](tasks/task072-04-state-integration.md) |
 
 ## 2. Task Parallelism
 
@@ -28,9 +28,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 ## 3. Acceptance Criteria
 
-- [ ] Explicit stateful/stateless policy with backward-compatible stateful default.
-- [ ] Durable lossless provider-step metadata through MEAI JSON serialization.
-- [ ] Correct continuation, branching and tool loops without relying on an ambient MAF session in stateless mode.
-- [ ] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
-- [ ] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
+- [x] Explicit stateful/stateless policy with backward-compatible stateful default.
+- [x] Durable lossless provider-step metadata through MEAI JSON serialization.
+- [x] Correct continuation, branching and tool loops without relying on an ambient MAF session in stateless mode.
+- [x] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
+- [x] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
 - [ ] Independent review accepts the work before completion.
