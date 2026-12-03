@@ -93,12 +93,12 @@ public sealed class PortableInvocationTests
                         ("interaction.created", """{"interaction":{"id":"i1","status":"in_progress"}}"""),
                         ("step.start", """{"index":0,"step":{"type":"function_call","id":"c1","name":"lookup","arguments":{}}}""".Replace("lookup", name)),
                         ("step.stop", """{"index":0}"""),
-                        ("interaction.completed", """{"interaction":{"id":"i1","status":"requires_action"}}"""))
+                        ("interaction.completed", """{"interaction":{"id":"i1","status":"requires_action"}}""")
                     }
                     : new[] {
                         ("interaction.created", """{"interaction":{"id":"i2","status":"in_progress"}}"""),
                         ("step.delta", """{"index":0,"delta":{"type":"text","text":"ok"}}"""),
-                        ("interaction.completed", """{"interaction":{"id":"i2","status":"completed"}}"""))
+                        ("interaction.completed", """{"interaction":{"id":"i2","status":"completed"}}""")
                     };
                 json = string.Concat(frames.Select(f => $"event: {f.Item1}\ndata: {f.Item2}\n\n"));
             }
