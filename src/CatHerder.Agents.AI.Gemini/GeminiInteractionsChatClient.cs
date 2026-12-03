@@ -153,11 +153,15 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     {
         var messageList = messages as IReadOnlyList<ChatMessage> ?? messages.ToList();
         var resultCallIds = CollectFunctionResultCallIds(messageList);
-        var request = BuildRequest(messageList, options, stream: true);
-        var sseEnumerator = StreamWithSseAsync(request, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        var progress = GeminiProgressReporter.Create(_options.ProgressWriter, options);
+        progress?.Report(GeminiInteractionProgressKind.RequestStarted);
+        var completed = false;
+        IAsyncEnumerator<ChatResponseUpdate>? sseEnumerator = null;
 
         try
         {
+            var request = BuildRequest(messageList, options, stream: true);
+            sseEnumerator = StreamWithSseAsync(request, progress, cancellationToken).GetAsyncEnumerator(cancellationToken);
             while (true)
             {
                 var hasNext = await sseEnumerator.MoveNextAsync();
@@ -174,15 +178,24 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             // line, so its entries survive for the host's retry — the calls exist only in
             // Gemini's server-side history and cannot be re-derived from the request.
             if (request.Store != false) PruneResolvedFunctionNames(resultCallIds);
+            completed = true;
         }
         finally
         {
-            await sseEnumerator.DisposeAsync();
+            try
+            {
+                if (sseEnumerator is not null) await sseEnumerator.DisposeAsync();
+            }
+            finally
+            {
+                progress?.Report(completed ? GeminiInteractionProgressKind.Completed : GeminiInteractionProgressKind.Aborted);
+            }
         }
     }
 
     private async IAsyncEnumerable<ChatResponseUpdate> StreamWithSseAsync(
         GeminiInteractionRequest request,
+        GeminiProgressReporter? progress,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         _logger?.LogDebug("Starting Gemini Interactions SSE request for model {ModelId}", request.Model);
@@ -206,6 +219,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         using (response)
         {
+            progress?.Report(GeminiInteractionProgressKind.ResponseHeaders);
             if (!response.IsSuccessStatusCode)
             {
                 // The error body says why (for example an unknown previous interaction id).
@@ -259,7 +273,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 if (line.Length == 0)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData, replay))
+                    foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData, replay, progress))
                     {
                         yield return update;
                     }
@@ -290,7 +304,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData, replay))
+            foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData, replay, progress))
             {
                 yield return update;
             }
@@ -1465,7 +1479,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             modelId: modelId);
     }
 
-    private IEnumerable<ChatResponseUpdate> ProcessSseFrame(GeminiSseEventReducer reducer, string? eventType, IReadOnlyList<string> dataLines, GeminiReplayAccumulator? replay)
+    private IEnumerable<ChatResponseUpdate> ProcessSseFrame(GeminiSseEventReducer reducer, string? eventType, IReadOnlyList<string> dataLines, GeminiReplayAccumulator? replay, GeminiProgressReporter? progress)
     {
         if (string.IsNullOrWhiteSpace(eventType) && dataLines.Count == 0)
         {
@@ -1522,6 +1536,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 update.AdditionalProperties = replay.Complete();
         }
 
+        progress?.Frame(eventType!, payload, updates);
         return updates;
     }
 

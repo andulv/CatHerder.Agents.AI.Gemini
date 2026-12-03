@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 074-02 - Expose structured progress events"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T19:10:36+00:00
 ---
 ## Required Context
 
@@ -34,6 +34,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 # Execution
 
 ## Executor Notes
+
+Opt-in ChannelWriter with TryWrite only; no provider tool execution, no progress content in assistant history. Events carry local request ID, elapsed time, supported step type/index only, no argument/result/signature/prompt. Caller owns channel and may drop events; full/closed channel and observer exceptions do not block generation. Distinguish terminal from successful enumeration and early disposal.
 
 ## Executor Verification
 

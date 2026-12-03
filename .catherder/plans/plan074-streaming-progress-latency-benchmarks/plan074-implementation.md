@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 074 - execute streaming progress and latency benchmarks"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:09:05+00:00
+updated: 2026-12-03T19:10:36+00:00
 ---
 # Plan 074 Implementation — Streaming progress and latency benchmarks
 
@@ -18,7 +18,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | Status | Task |
 |---|---|
 | `in-progress` | [Task P074-T01: Define latency metrics and offline streaming benchmark](tasks/task074-01-baseline.md) |
-| `not-started` | [Task P074-T02: Expose structured progress events](tasks/task074-02-progress.md) |
+| `in-progress` | [Task P074-T02: Expose structured progress events](tasks/task074-02-progress.md) |
 | `not-started` | [Task P074-T03: Compare native transports and report measurements](tasks/task074-03-comparisons.md) |
 | `not-started` | [Task P074-T04: Specify responsive host integration](tasks/task074-04-host-handoff.md) |
 

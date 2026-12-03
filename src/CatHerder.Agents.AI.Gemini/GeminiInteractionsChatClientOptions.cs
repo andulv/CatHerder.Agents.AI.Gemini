@@ -1,3 +1,5 @@
+using System.Threading.Channels;
+
 namespace CatHerder.Agents.AI.Gemini;
 
 /// <summary>
@@ -17,4 +19,7 @@ public sealed class GeminiInteractionsChatClientOptions
 
     /// <summary>Gets optional provider-specific request defaults. Individual requests can override them.</summary>
     public GeminiInteractionsRequestOptions? RequestDefaults { get; init; }
+
+    /// <summary>Optional nonblocking stream progress channel. The caller owns and completes the channel.</summary>
+    public ChannelWriter<GeminiInteractionProgress>? ProgressWriter { get; init; }
 }
