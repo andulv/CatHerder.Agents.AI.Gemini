@@ -45,6 +45,26 @@ public sealed class GeminiInteractionsLiveTests
     }
 
     [LiveGeminiFact]
+    public async Task StatelessConversation_RetainsOriginalSteps()
+    {
+        using var client = LiveGeminiConfiguration.Current.CreateChatClient(new()
+        {
+            RequestDefaults = new() { Store = false, IncludeThinkingSummaries = false }
+        });
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        var options = new ChatOptions { MaxOutputTokens = 512 };
+        var user = new ChatMessage(ChatRole.User, "Remember this synthetic test value: violet-42. Reply OK.");
+        var first = await client.GetResponseAsync([user], options, timeout.Token);
+        Assert.Null(first.ConversationId);
+        var restored = JsonSerializer.Deserialize<ChatMessage>(
+            JsonSerializer.Serialize(first.Messages.Single(), AIJsonUtilities.DefaultOptions), AIJsonUtilities.DefaultOptions)!;
+        var second = await client.GetResponseAsync([user, restored,
+            new ChatMessage(ChatRole.User, "What was the synthetic test value?")], options, timeout.Token);
+        Assert.Null(second.ConversationId);
+        Assert.Contains("violet-42", second.Text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [LiveGeminiFact]
     public async Task GetResponseAsync_ReturnsTextFromRealApi()
     {
         using var client = LiveGeminiConfiguration.Current.CreateChatClient();

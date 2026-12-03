@@ -3,6 +3,7 @@
 ## 0.1.0-preview.2 — unpublished review candidate
 
 ### Added
+- Opt-in stateless Interactions (`Store = false`), versioned lossless replay envelopes, strict streaming step reconstruction and transcript-based tool-result correlation (Plan 072).
 - Portable MEAI function-invocation wrapper, durable result names, typed request defaults/overrides, explicit HTTP ownership and standard DI/telemetry integration (Plan 073).
 - Official Google.GenAI 2.2.0 GenerateContent and experimental MEAI hosted-file adapters, with explicit SDK ownership.
 - Standalone .NET 11 CI, clean-package install check and credential-gated integration test verification.

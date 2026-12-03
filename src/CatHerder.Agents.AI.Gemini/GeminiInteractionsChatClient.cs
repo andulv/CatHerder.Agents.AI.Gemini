@@ -341,6 +341,9 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         var model = options?.ModelId ?? _modelId;
         if (providerOptions.Store == false && options?.ConversationId is not null)
             throw new ArgumentException("Stateless Gemini requests cannot use ConversationId.", nameof(options));
+        if (providerOptions.Store != false && normalized.InputTurns.Any(message =>
+            message.Role == ChatRole.Assistant && message.AdditionalProperties?.ContainsKey(GeminiReplayMetadata.Key) == true))
+            throw new ArgumentException("Stateless Gemini history cannot be sent in stateful mode. Start a new conversation or retain the stateless policy.", nameof(options));
         return new GeminiInteractionRequest
         {
             Model = model,

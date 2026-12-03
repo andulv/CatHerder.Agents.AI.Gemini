@@ -281,6 +281,48 @@ use the typed extension contract instead. Raw provider responses and emitted
 SSE payloads are available through `RawRepresentation`; do not log or persist
 those objects indiscriminately.
 
+### Conversation state
+
+The default continues to use server-managed history and `ConversationId`.
+Set `Store = true` to explicitly request storage. Set `Store = false` to use
+client-managed history:
+
+```csharp
+using var client = httpClient.AsGeminiInteractionsChatClient(modelId,
+    new GeminiInteractionsChatClientOptions
+    {
+        RequestDefaults = new() { Store = false }
+    });
+var user = new ChatMessage(ChatRole.User, "Remember that my test value is 42.");
+var first = await client.GetResponseAsync([user]);
+var second = await client.GetResponseAsync([
+    user, .. first.Messages, new ChatMessage(ChatRole.User, "What is the test value?")
+]);
+```
+
+Retain the entire transcript, including each assistant message's
+`gemini.interactions.replay` additional property. It contains versioned original
+model steps and opaque provider signatures. MEAI JSON serialization preserves it.
+Do not edit or discard the envelope or substitute display summaries for it.
+The host must trust its stored history; the envelope is not cryptographically
+authenticated by the adapter. Do not log opaque signatures.
+
+Stateless requests use `store: false`, do not accept ConversationId, and return
+ResponseId without ConversationId. Both normal and streaming paths preserve
+documented text/image, text thought summaries/signatures, local function calls
+and supported hosted steps. Streaming assembles complete original steps from SSE;
+missing boundaries, ambiguous fields and unsupported delta types fail explicitly.
+An unfinished/truncated step without a complete replay representation cannot be
+continued losslessly. No automatic state-mode fallback or retry is performed.
+Start a new conversation to switch modes or models; existing stateful transcripts
+without original replay envelopes cannot be converted automatically.
+
+Ordinary standard MEAI function invocation and MAF tool loops are verified
+offline in both modes. The provider does not use the MAF name map in stateless
+mode; function-result names resolve from earlier original calls. Live model
+acceptance remains credential-gated. Additional citation/media delta forms may
+need support in later plans.
+
 ### MEAI invocation, DI and telemetry
 
 In a direct MEAI application, use `GeminiFunctionInvokingChatClient` instead of

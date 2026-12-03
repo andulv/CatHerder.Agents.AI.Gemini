@@ -201,7 +201,35 @@ public sealed class StatelessReplayTests
         var first = await client.GetResponseAsync([User()]);
         var history = new[] { User(), first.Messages.Single(), Result() };
         await Assert.ThrowsAsync<ArgumentException>(() => client.GetResponseAsync(history, new ChatOptions { ModelId = "different" }));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.GetResponseAsync(history, Override(true)));
         Assert.Single(endpoint.Bodies);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MafSessionRetainsStatelessHistoryAcrossTurns(bool streaming)
+    {
+        using var endpoint = new Endpoint(streaming, Final(streaming), Final(streaming));
+        using var http = Http(endpoint);
+        using var client = new GeminiInteractionsChatClient(http, Model, Defaults(false));
+        var agent = client.AsAIAgent();
+        var session = await agent.CreateSessionAsync();
+        if (streaming)
+        {
+            await foreach (var _ in agent.RunStreamingAsync("first", session)) { }
+            await foreach (var _ in agent.RunStreamingAsync("second", session)) { }
+        }
+        else
+        {
+            await agent.RunAsync("first", session);
+            await agent.RunAsync("second", session);
+        }
+        var input = JsonNode.Parse(endpoint.Bodies[1])!["input"]!.AsArray();
+        Assert.Equal("first", input[0]!["content"]![0]!["text"]!.GetValue<string>());
+        Assert.Equal("opaque-final", input[1]!["signature"]!.GetValue<string>());
+        Assert.Equal("ok", input[2]!["content"]![0]!["text"]!.GetValue<string>());
+        Assert.Equal("second", input[3]!["content"]![0]!["text"]!.GetValue<string>());
     }
 
     [Fact]
