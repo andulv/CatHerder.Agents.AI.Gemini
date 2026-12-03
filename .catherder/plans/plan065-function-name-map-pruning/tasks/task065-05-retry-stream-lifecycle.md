@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 065-05 — verify retry and established stream lifecycle"
-status: in-progress
+status: implemented
 created: 2026-12-03T18:55:00+01:00
-updated: 2026-12-03T18:55:00+01:00
+updated: 2026-12-03T18:56:47+01:00
 ---
 ## Required Context
 
@@ -38,7 +38,7 @@ Previous T03 did not actually perform the retry and only tested failed SSE negot
 
 ## Executor Verification
 
-Pending.
+CI 47168070143: all six new MAF session tests passed; 138/138 unit tests, clean .NET 11 build and package creation. Actual retries prune the resolved name and retain unrelated entries. The earlier gated live API name requirement was verified in October; no new live calls. Collective review pending.
 
 ## Reviewer Verification
 
