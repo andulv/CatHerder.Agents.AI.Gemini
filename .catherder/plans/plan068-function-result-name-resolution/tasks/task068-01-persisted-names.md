@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Resolve persisted function-result names and test the contract"
-status: in-progress
+status: implemented
 created: 2026-12-03T14:00:00+01:00
-updated: 2026-12-03T14:00:00+01:00
+updated: 2026-12-03T18:24:11+01:00
 ---
 ## Required Context
 
@@ -38,7 +38,7 @@ GitHub issue #1. Independent build prerequisites tracked in issue #6.
 
 ## Executor Verification
 
-Pending.
+CI run [47161821739](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47161821739) on commit `8ed9be5`: .NET 11 restore/build passed with zero warnings/errors, 99/99 unit tests passed (six new cases), package creation passed. Live API calls not required for this fix. Formal independent reviewer acceptance remains pending; do not mark the task completed yet.
 
 ## Reviewer Verification
 
