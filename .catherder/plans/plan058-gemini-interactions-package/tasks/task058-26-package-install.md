@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Verify package contents and independent consumer"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:03:00+01:00
-updated: 2026-12-03T19:03:00+01:00
+updated: 2026-12-03T19:10:35+01:00
 ---
 ## Required Context
 
@@ -33,11 +33,11 @@ Standalone build, offline tests, package creation and independent package valida
 
 ## Executor Notes
 
-
+Fresh package inspected as a ZIP/NuSpec and installed from a temporary isolated local feed/cache. The first independent install caught the MAF extension ambiguity; corrected before final validation. The historical preview.1 binary remains historical.
 
 ## Executor Verification
 
-Pending.
+CI [47170542267](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47170542267) on commit `71fe089`: restore and build passed (0 warnings, 0 errors), 149 offline unit tests passed, 11 credential-gated integration tests skipped. Preview.2 pack, contents/dependency inspection and isolated independent consumer restore/build/run passed. No live Gemini calls, parent repository changes or publication.
 
 ## Reviewer Verification
 

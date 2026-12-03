@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 070 - implement supplemental official Google.GenAI chat and hosted-file adapters"
 status: active
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-12-03T19:02:27+01:00
+updated: 2026-12-03T19:10:35+01:00
 ---
 # Plan 070 Implementation — Official Google.GenAI Adapters
 
@@ -25,7 +25,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | `implemented` | [Task P070-T01: establish the adapter parity and API contract](tasks/task070-01-parity-contract.md) |
 | `implemented` | [Task P070-T02: add the official GenerateContent chat adapter](tasks/task070-02-official-chat-adapter.md) |
 | `implemented` | [Task P070-T03: add the hosted-file adapter](tasks/task070-03-hosted-file-adapter.md) |
-| `in-progress` | [Task P070-T04: verify, document, and package the supplemental APIs](tasks/task070-04-verify-and-document.md) |
+| `implemented` | [Task P070-T04: verify, document, and package the supplemental APIs](tasks/task070-04-verify-and-document.md) |
 
 ## 2. Task Parallelism
 
@@ -37,4 +37,4 @@ T01 runs first and owns the go/no-go compatibility decision. T02 depends on T01.
 - [x] The package offers a clearly named supplemental official `IChatClient` path where parity permits.
 - [x] The package offers Google hosted-file access through `IHostedFileClient` without custom upload/download duplication.
 - [x] Existing Interactions behavior and APIs remain unchanged and remain the default in existing package examples.
-- [ ] Offline unit tests and package build/pack pass; live-test status is explicitly recorded.
+- [x] Offline unit tests and package build/pack pass; live-test status is explicitly recorded.

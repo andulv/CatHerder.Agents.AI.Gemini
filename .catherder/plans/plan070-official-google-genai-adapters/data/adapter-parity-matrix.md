@@ -34,3 +34,10 @@ Tests will use injected HttpClientFactory and scripted HTTP responses. The scrat
 ## Probe result
 
 [CI 47168596114](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47168596114) passed the exact 2.2.0 package probe. Text response, model metadata, SDK identity, hosted-file metadata, and borrowed-client reuse were verified against a fake HTTP endpoint. Live parity remains unverified.
+
+
+## Final verification and parent handoff
+
+CI [47170542267](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47170542267) on commit `71fe089`: restore and build passed (0 warnings, 0 errors), 149 offline unit tests passed, 11 credential-gated integration tests skipped. Preview.2 pack, contents/dependency inspection and isolated independent consumer restore/build/run passed. No live Gemini calls, parent repository changes or publication.
+
+Interactions remains the default. The parent repository must verify its own central package graph, live provider behavior and migration of persisted hosted-function records. Standard `AsAIAgent` extension calls resolve to MAF; custom `clientFactory` extension calls must use `AsGeminiAIAgent` or the retained static compatibility overload. Collective review and publication approval are pending.

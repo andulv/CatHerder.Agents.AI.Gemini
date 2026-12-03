@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 070-04 — verify and document supplemental official Google.GenAI adapters"
-status: in-progress
+status: implemented
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-12-03T19:02:27+01:00
+updated: 2026-12-03T19:10:35+01:00
 ---
 ## Required Context
 - `plan-task-standards`
@@ -44,6 +44,10 @@ Full package build/unit/integration status, pack inspection, README/roadmap upda
 Combine the independent packed-package install and contents check with Plan 058 T26. Both require testing the new package, not the stale checked-in preview binary. No publication.
 
 ## Executor Verification
+
+README and parity matrix separate Interactions from official SDK adapters; SDK ownership and experimental MEAI hosted-file interface are documented. The clean consumer exposed overlapping AsAIAgent extensions; resolved by deferring standard extension use to MAF and retaining static compatibility signatures plus AsGeminiAIAgent for custom factories. Parent handoff: review central package graph, source compatibility and live-provider acceptance; no change to parent source.
+
+CI [47170542267](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47170542267) on commit `71fe089`: restore and build passed (0 warnings, 0 errors), 149 offline unit tests passed, 11 credential-gated integration tests skipped. Preview.2 pack, contents/dependency inspection and isolated independent consumer restore/build/run passed. No live Gemini calls, parent repository changes or publication.
 
 ## Reviewer Verification
 
