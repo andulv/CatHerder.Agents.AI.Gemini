@@ -405,6 +405,41 @@ remain provider-enforced. Hosted references and video function-result content
 are not supported in tool results; send a separately authorized user input.
 Live upload/use/delete is credential-gated and unverified.
 
+### Stored interaction lifecycle and background recovery
+
+Use a separate lifecycle client; the ordinary IChatClient request behavior does
+not change. Create it over the same authorized HTTP configuration, or use
+`CreateGeminiInteractionLifecycleClient(apiKey, modelId)`.
+
+```csharp
+using var lifecycle = httpClient.AsGeminiInteractionLifecycleClient(modelId);
+var started = await lifecycle.StartBackgroundAsync(
+    [new ChatMessage(ChatRole.User, "Summarize the supplied information.")],
+    new ChatOptions { MaxOutputTokens = 1024 }, cancellationToken);
+var result = await lifecycle.WaitAsync(started.Id,
+    TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(2), cancellationToken);
+```
+
+Save the returned ID immediately. Polling stops on completion, failure, cancellation,
+incomplete output, required client action or required continuation. Failed resources
+retain their provider details and cumulative usage. A local timeout or cancellation
+does not cancel server execution. Call CancelAsync or DeleteAsync explicitly when
+authorized. The provider enforces project authorization; the host must scope IDs
+to its own users.
+
+For supported stored background model streams, enumerate
+StreamBackgroundEventsAsync with the interaction ID, last committed event ID and
+previously processed event IDs for that interaction. Commit an event ID only after
+processing its payload successfully. Preserve checkpoints and processed IDs durably
+if recovery must survive a process restart. Reconnect explicitly after a disconnect;
+the client never resubmits the inference. Events without IDs may repeat as control
+events; do not use them as checkpoints or sum cumulative usage. Use GetAsync for
+authoritative final state and usage. Raw deltas are not executable function calls.
+Data events without durable IDs fail explicitly rather than risk duplicate output.
+This API does not implement managed agents, foreground stream recovery or
+long-decode continuation-token submission. Live background model compatibility
+is not verified.
+
 ## Build, package and compatibility
 
 Standalone builds target .NET 11 and pin Microsoft.Agents.AI 1.28.0 and
@@ -433,10 +468,9 @@ The following limits apply to the Interactions client unless stated otherwise.
 - Audio is input-only; model audio output is not mapped.
 - Vertex AI auth is not implemented in Interactions. The supplemental SDK chat adapter can wrap a caller-configured Vertex client; live Vertex compatibility is unverified.
 - Public low-level request/response DTOs are intentionally internal.
-- Interactions uses provider-stored conversation IDs. This client does not expose
-  interaction deletion, resumption or cancellation
-  operations; cancelling a local request does not guarantee server cancellation.
-- File search, MCP and Computer Use tools, remote agents and background interactions
+- Interaction lifecycle and stored background model recovery use the separate
+  lifecycle client. Cancelling a local request does not guarantee server cancellation.
+- File search, MCP and Computer Use tools and remote agents
   are not supported. The supported hosted-tool set is Google Search, code execution,
   URL context and Google Maps.
 - Audio/video model

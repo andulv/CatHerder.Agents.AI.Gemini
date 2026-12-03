@@ -13,7 +13,7 @@ public sealed record GeminiInteractionSnapshot(string Id, string Status, string?
     UsageDetails? Usage, JsonElement RawRepresentation)
 {
     /// <summary>True while the server is actively executing this interaction.</summary>
-    public bool IsWaiting => Status == "in_progress";
+    public bool IsInProgress => Status == "in_progress";
 }
 
 /// <summary>A raw background stream event. Only non-null EventId values are usable as
@@ -121,7 +121,7 @@ public sealed class GeminiInteractionLifecycleClient : IGeminiInteractionLifecyc
             {
                 budget.Token.ThrowIfCancellationRequested();
                 var snapshot = await GetAsync(interactionId, budget.Token);
-                if (!snapshot.IsWaiting) return snapshot;
+                if (!snapshot.IsInProgress) return snapshot;
                 await Task.Delay(pollInterval, budget.Token);
             }
         }
