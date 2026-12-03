@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 
 namespace CatHerder.Agents.AI.Gemini.UnitTests;
 
@@ -111,6 +113,36 @@ public sealed class ProviderOptionsTests
         var client = http.AsGeminiInteractionsChatClient("mock", disposeHttpClient: owned);
         client.Dispose();
         Assert.Equal(owned, endpoint.Disposed);
+    }
+
+    [Fact]
+    public async Task StandardDiAndOpenTelemetryPipeline()
+    {
+        using var endpoint = new Endpoint();
+        var source = "Gemini.Plan073." + Guid.NewGuid().ToString("N");
+        var spans = new List<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = s => s.Name == source,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStopped = a => spans.Add(a),
+        };
+        ActivitySource.AddActivityListener(listener);
+        var services = new ServiceCollection();
+        services.AddChatClient(_ => new HttpClient(endpoint)
+            {
+                BaseAddress = new Uri("https://example.invalid/v1beta/")
+            }.AsGeminiInteractionsChatClient("mock", disposeHttpClient: true))
+            .UseOpenTelemetry(sourceName: source);
+        using (var provider = services.BuildServiceProvider())
+        {
+            var chat = provider.GetRequiredService<IChatClient>();
+            Assert.IsType<GeminiInteractionsChatClient>(chat.GetService(typeof(GeminiInteractionsChatClient)));
+            Assert.Equal("ok", (await chat.GetResponseAsync([new ChatMessage(ChatRole.User, "test")])).Text);
+            Assert.NotEmpty(spans);
+            Assert.False(endpoint.Disposed);
+        }
+        Assert.True(endpoint.Disposed);
     }
 
     private static HttpClient Http(HttpMessageHandler handler)

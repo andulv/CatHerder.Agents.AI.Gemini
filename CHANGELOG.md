@@ -3,6 +3,7 @@
 ## 0.1.0-preview.2 — unpublished review candidate
 
 ### Added
+- Portable MEAI function-invocation wrapper, durable result names, typed request defaults/overrides, explicit HTTP ownership and standard DI/telemetry integration (Plan 073).
 - Official Google.GenAI 2.2.0 GenerateContent and experimental MEAI hosted-file adapters, with explicit SDK ownership.
 - Standalone .NET 11 CI, clean-package install check and credential-gated integration test verification.
 - Seed and tool-selection options, typed thought summaries and protected signatures.
@@ -14,6 +15,7 @@
 - Streaming hosted tools retain later argument deltas and emit completed step content.
 
 ### Breaking behavior
+- GeminiSseNegotiationException derives from GeminiApiException; catch the more specific subtype first. Arbitrary raw request factories are explicitly rejected.
 - Standard `AsAIAgent` extension calls now resolve to MAF. For a custom `clientFactory`, use `AsGeminiAIAgent`; the previous static overload signatures remain available.
 - Built-in tools use dedicated or base MEAI hosted-tool content types. Previously persisted informational function records may need migration by the host.
 - Provider failures and incomplete streams now throw. Unknown output types and unsupported options fail explicitly instead of silently disappearing.

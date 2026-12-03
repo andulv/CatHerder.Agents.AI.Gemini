@@ -79,6 +79,7 @@ using System.Net;
 using System.Text;
 using CatHerder.Agents.AI.Gemini;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 
 internal static class Program
 {
@@ -102,6 +103,22 @@ internal static class Program
         using var files = GeminiHostedFileClientExtensions.CreateGeminiHostedFileClient("not-a-real-key");
         if (files.GetService(typeof(Google.GenAI.Client)) is null)
             throw new InvalidOperationException("Installed hosted-file adapter missing SDK service.");
+
+        var services = new ServiceCollection();
+        services.AddChatClient(_ => new HttpClient(new Endpoint())
+        {
+            BaseAddress = new Uri("https://example.invalid/v1beta/"),
+        }.AsGeminiInteractionsChatClient("gemini-probe", disposeHttpClient: true,
+            options: new GeminiInteractionsChatClientOptions
+            {
+                RequestDefaults = new() { IncludeThinkingSummaries = false }
+            }))
+            .Use(inner => new GeminiFunctionInvokingChatClient(inner))
+            .UseOpenTelemetry();
+        using var provider = services.BuildServiceProvider();
+        var chat = provider.GetRequiredService<IChatClient>();
+        if ((await chat.GetResponseAsync([new ChatMessage(ChatRole.User, "probe")])).Text != "package smoke test")
+            throw new InvalidOperationException("Installed MEAI pipeline did not respond.");
 
         Console.WriteLine("INDEPENDENT PACKAGE INSTALL PASSED");
     }

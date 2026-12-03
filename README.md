@@ -253,6 +253,72 @@ throw `NotSupportedException`. True or unset preserves the provider default.
 The provider determines whether a model accepts each option. Live verification of
 seed and tool choice requires an API key and compatible model.
 
+### Provider-specific options
+
+Use client defaults and optional per-request overrides:
+
+```csharp
+var defaults = new GeminiInteractionsChatClientOptions
+{
+    RequestDefaults = new() { IncludeThinkingSummaries = false }
+};
+using var client = httpClient.AsGeminiInteractionsChatClient(modelId, defaults);
+var options = new ChatOptions
+{
+    AdditionalProperties = new()
+    {
+        [GeminiInteractionsRequestOptions.AdditionalPropertiesKey] =
+            new GeminiInteractionsRequestOptions { IncludeThinkingSummaries = true }
+    }
+};
+```
+
+The per-request value overrides the client default. An unset value preserves
+the default. Standard MEAI options map independently. Persisted JSON objects
+are accepted; unknown fields and invalid values are rejected before HTTP.
+Arbitrary `RawRepresentationFactory` objects are not supported by this adapter:
+use the typed extension contract instead. Raw provider responses and emitted
+SSE payloads are available through `RawRepresentation`; do not log or persist
+those objects indiscriminately.
+
+### MEAI invocation, DI and telemetry
+
+In a direct MEAI application, use `GeminiFunctionInvokingChatClient` instead of
+the standard function-invoking middleware when the provider stores the conversation.
+It preserves the function name on generated result content. For MAF, the existing
+session name-map compatibility bridge remains supported. For a manually invoked
+tool, put the function name in `FunctionResultContent.AdditionalProperties["name"]`.
+Portable middleware has verified ordinary local invocation; approval-specific
+MEAI invocation paths require separate verification.
+
+Use standard MEAI DI and telemetry. Install the host's compatible
+Microsoft.Extensions.Http package for IHttpClientFactory:
+
+```csharp
+services.AddHttpClient("gemini", http =>
+{
+    http.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
+    http.DefaultRequestHeaders.Add("x-goog-api-key", apiKey);
+});
+services.AddChatClient(sp =>
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("gemini")
+        .AsGeminiInteractionsChatClient(modelId, disposeHttpClient: true))
+    .Use(inner => new GeminiFunctionInvokingChatClient(inner))
+    .UseOpenTelemetry();
+```
+
+Do not add another function-invoking middleware to that pipeline. For a MAF
+agent, omit the portable wrapper if MAF owns invocation. The factory-created
+HTTP client is disposed by the adapter; its pooled handler is owned by the
+factory. The existing overload borrows the caller's HttpClient.
+
+Both HTTP response paths expose provider metadata through GeminiApiException.
+GeminiSseNegotiationException remains a distinct subtype for negotiation
+failures. Catch the subtype before its base if needed. The provider does not
+automatically retry. Raw HTTP error bodies are available on the exception,
+not written into default adapter logs. Do not enable sensitive telemetry
+content in production without explicit host policy.
+
 ## Build, package and compatibility
 
 Standalone builds target .NET 11 and pin Microsoft.Agents.AI 1.28.0 and
