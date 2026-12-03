@@ -121,6 +121,25 @@ public sealed class GeminiInteractionsLiveTests
     }
 
     [LiveGeminiFact]
+    public async Task StreamingSpecificTool_ReportsRequiresAction()
+    {
+        using var client = LiveGeminiConfiguration.Current.CreateChatClient();
+        var lookup = AIFunctionFactory.Create(() => "synthetic value", name: "lookup");
+        var updates = new List<ChatResponseUpdate>();
+
+        await foreach (var update in client.GetStreamingResponseAsync(
+            [new ChatMessage(ChatRole.User, "Call the lookup tool.")],
+            new ChatOptions { Tools = [lookup], ToolMode = ChatToolMode.RequireSpecific("lookup"), Seed = 42 }))
+        {
+            updates.Add(update);
+        }
+
+        Assert.Contains(updates, update => update.FinishReason == ChatFinishReason.ToolCalls);
+        Assert.Contains(updates.SelectMany(update => update.Contents).OfType<FunctionCallContent>(),
+            call => call.Name == "lookup");
+    }
+
+    [LiveGeminiFact]
     public async Task ChatClientAgent_LocalFunctionTool_RoundTripsThroughRealApi()
     {
         using var client = LiveGeminiConfiguration.Current.CreateChatClient();

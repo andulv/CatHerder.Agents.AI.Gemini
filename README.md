@@ -144,8 +144,13 @@ The same mapping applies to media in assistant turns (sent as `model_output`).
 are sent as a `user_input` step right after the function results, and the result text points
 to it.
 
-Nothing is dropped silently: other media types (e.g. `video/*`), `HostedFileContent`, and
-content a message role cannot carry throw `NotSupportedException` before any request is sent.
+Unsupported media and input content throw `NotSupportedException` before sending a
+request. Assistant reasoning, usage and hosted-tool observations are explicitly omitted
+from replay. Input echoes and previously submitted function results in a provider
+response are also omitted. Unknown model output or output-bearing SSE events throw
+`GeminiProtocolException`; unknown lifecycle-only interaction events are logged as warnings.
+Non-streaming and streaming thought summaries use `TextReasoningContent`; encrypted
+signatures are preserved as protected data, not replayed.
 
 ### Inline request size
 
@@ -167,10 +172,38 @@ Optional:
 - `GEMINI_INTERACTIONS_BASE_URL` overrides the default endpoint.
 - `GEMINI_INTERACTIONS_ENABLE_BUILTIN_TOOLS=true` enables built-in tool smoke tests.
 
+## Chat options
+
+The Interactions client maps temperature, maximum output tokens, top-p, top-k,
+stop sequences, seed and reasoning effort to `generation_config`. Reasoning
+summaries are requested automatically. A typed reasoning effort takes precedence
+over the documented `reasoning.effort` and `reasoning.enabled` extension values.
+
+`ChatToolMode.Auto`, `None` and `RequireAny` map to `auto`, `none` and `any`.
+`RequireSpecific(name)` maps to the `allowed_tools` form with mode `any`.
+Explicit frequency or presence penalties and `AllowMultipleToolCalls = false`
+throw `NotSupportedException`. True or unset preserves the provider default.
+The provider determines whether a model accepts each option. Live verification of
+seed and tool choice requires an API key and compatible model.
+
 ## Current Limitations
 
 - Google AI Studio API-key authentication only.
 - Audio is input-only; model audio output is not mapped.
 - Vertex AI auth is not implemented yet.
 - Public low-level request/response DTOs are intentionally internal.
-- Streaming event handling is based on observed Interactions SSE shapes and may evolve with the API.
+- Interactions uses provider-stored conversation IDs. This client does not expose
+  explicit store/retention control, interaction deletion, resumption or cancellation
+  operations; cancelling a local request does not guarantee server cancellation.
+- File search, MCP and Computer Use tools, remote agents and background interactions
+  are not supported. The supported hosted-tool set is Google Search, code execution,
+  URL context and Google Maps.
+- Hosted-file input references and video input are unsupported. Audio/video model
+  output and non-text response-format negotiation are unsupported. Image output is
+  mapped when received, but image generation configuration is not exposed.
+- Citation annotations, per-modality token accounting and grounding-tool usage
+  counts are not mapped. Arbitrary provider-specific ChatOptions extensions and raw
+  representation customization are not forwarded by this raw HTTP client.
+- The client uses the May 2026 steps schema. Unknown output is an explicit protocol
+  error; unknown lifecycle-only events without output are tolerated with a warning.
+  Check live compatibility when the provider changes its API.
