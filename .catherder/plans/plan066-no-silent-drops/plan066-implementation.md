@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Implement explicit failure and content/option handling"
 status: active
 created: 2026-12-03T18:31:00+01:00
-updated: 2026-12-03T18:32:51+01:00
+updated: 2026-12-03T18:48:00+01:00
 ---
 # Plan 066 Implementation
 
@@ -18,7 +18,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | Status | Task |
 |---|---|
 | `implemented` | [Task P066-T01: Propagate provider failures and incomplete streams](tasks/task066-01-failure-propagation.md) |
-| `not-started` | [Task P066-T02: Map or reject response content](tasks/task066-02-response-content.md) |
+| `in-progress` | [Task P066-T02: Map or reject response content](tasks/task066-02-response-content.md) |
 | `not-started` | [Task P066-T03: Map or reject ChatOptions](tasks/task066-03-chat-options.md) |
 | `not-started` | [Task P066-T04: Document limits and verify](tasks/task066-04-docs-validation.md) |
 
