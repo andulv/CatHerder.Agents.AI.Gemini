@@ -1,9 +1,9 @@
 ---
 type: plan-spec
 description: "Plan 067 - built-in tool content: Gemini server-side tool calls and results use MEAI's hosted-tool content types (WebSearch/CodeInterpreter/base ToolCallContent and ToolResultContent), as the official OpenAI, Anthropic and Google.GenAI adapters do, never informational FunctionCallContent + FunctionResultContent"
-status: draft
+status: ready
 created: 2026-10-29T12:30:00+01:00
-updated: 2026-10-29T12:30:00+01:00
+updated: 2026-12-03T18:26:00+01:00
 ---
 # Plan 067 Spec — Built-In Tool Content
 
@@ -138,20 +138,20 @@ Direction only.
    (`GeminiBuiltInToolCallContent` / `...ResultContent`), which every caller that persists
    messages must register with `AIJsonUtilities`; (c) web-search types for `url_context`.
    Recommendation: (a). It needs no registration, survives the round trip, and does not claim a
-   meaning (c) would get wrong. (open)
+   meaning (c) would get wrong. (resolved: Use base MEAI tool content, with durable tool_type, name and arguments.)
 2. What do `WebSearchToolResultContent.Outputs` and `CodeInterpreterToolResultContent.Outputs`
    hold? Options: (a) structured content, such as one `UriContent` or `TextContent` per source
    (title, URL), with `rendered_content` in `AdditionalProperties`, and the output text for
    code execution; (b) one `TextContent` holding the raw result JSON. Recommendation: (a),
-   matched to what `Google.GenAI` produces where it maps the same tool. (open)
+   matched to what `Google.GenAI` produces where it maps the same tool. (resolved: Structured UriContent (title metadata) for search, code DataContent and TextContent/ErrorContent for execution; preserve provider-specific fields as JSON metadata.)
 3. Should built-in steps stay out of requests? Recommendation: yes, as today. Server-held
    interactions do not need them, and replaying a stateless history works today without them.
    Revisit only if Google requires built-in steps or their signatures in stateless requests.
-   (open)
+   (resolved: Omit hosted-tool history from assistant replay; tool-role messages still require local function results.)
 4. How is a failed built-in result (`is_error: true`) represented? Recommendation: an
    `ErrorContent` in `Outputs` for the dedicated types, plus `is_error` in `AdditionalProperties`
-   for every type. (open)
+   for every type. (resolved: ErrorContent for dedicated result outputs; retain is_error metadata for all types.)
 5. Order and overlap with plan066. Recommendation: land this plan first. It is small, and it
    removes a probable parent-side failure. Then plan066's unknown-type rule decides question 1's
    "unknown built-in tools" branch, and the request-side skip here is the named rule plan066
-   expects. (open)
+   expects. (resolved: Implement hosted mapping first; retain suffix classification for now, revisit under 066. Live tests stay gated.)
