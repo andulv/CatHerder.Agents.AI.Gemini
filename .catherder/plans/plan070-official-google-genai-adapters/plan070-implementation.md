@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 070 - implement supplemental official Google.GenAI chat and hosted-file adapters"
 status: active
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-12-03T18:58:00+01:00
+updated: 2026-12-03T19:00:00+01:00
 ---
 # Plan 070 Implementation — Official Google.GenAI Adapters
 
@@ -22,8 +22,8 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `in-progress` | [Task P070-T01: establish the adapter parity and API contract](tasks/task070-01-parity-contract.md) |
-| `not-started` | [Task P070-T02: add the official GenerateContent chat adapter](tasks/task070-02-official-chat-adapter.md) |
+| `implemented` | [Task P070-T01: establish the adapter parity and API contract](tasks/task070-01-parity-contract.md) |
+| `in-progress` | [Task P070-T02: add the official GenerateContent chat adapter](tasks/task070-02-official-chat-adapter.md) |
 | `not-started` | [Task P070-T03: add the hosted-file adapter](tasks/task070-03-hosted-file-adapter.md) |
 | `not-started` | [Task P070-T04: verify, document, and package the supplemental APIs](tasks/task070-04-verify-and-document.md) |
 
@@ -33,7 +33,7 @@ T01 runs first and owns the go/no-go compatibility decision. T02 depends on T01.
 
 ## 3. Acceptance Criteria
 
-- [ ] The parity matrix distinguishes Interactions behavior from official adapter behavior without unsupported equivalence claims.
+- [x] The parity matrix distinguishes Interactions behavior from official adapter behavior without unsupported equivalence claims.
 - [ ] The package offers a clearly named supplemental official `IChatClient` path where parity permits.
 - [ ] The package offers Google hosted-file access through `IHostedFileClient` without custom upload/download duplication.
 - [ ] Existing Interactions behavior and APIs remain unchanged and remain the default in existing package examples.

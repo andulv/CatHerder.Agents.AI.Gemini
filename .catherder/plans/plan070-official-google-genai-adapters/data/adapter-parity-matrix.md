@@ -30,3 +30,7 @@ Provide API-key factories that own the SDK Client and release it on disposal.
 Use the official AsIChatClient/AsIHostedFileClient adapters, with delegating ownership wrappers only.
 Expose MEAI experimental hosted-file methods with the same diagnostic ID as MEAI, rather than hiding or suppressing the warning in the package.
 Tests will use injected HttpClientFactory and scripted HTTP responses. The scratch probe and final package tests establish only offline compatibility, not live feature parity.
+
+## Probe result
+
+[CI 47168596114](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47168596114) passed the exact 2.2.0 package probe. Text response, model metadata, SDK identity, hosted-file metadata, and borrowed-client reuse were verified against a fake HTTP endpoint. Live parity remains unverified.

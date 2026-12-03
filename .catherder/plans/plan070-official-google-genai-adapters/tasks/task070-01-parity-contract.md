@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 070-01 — establish the official-adapter parity matrix and public API contract"
-status: in-progress
+status: implemented
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-12-03T18:58:00+01:00
+updated: 2026-12-03T19:00:00+01:00
 ---
 ## Required Context
 - `gemini-api-dev`
@@ -43,6 +43,8 @@ Research, package API inspection, offline scratch probes, and plan `data/` evide
 The source review of official adapters supports the supplemental approach. Use a temporary CI scratch probe because the current execution environment has no .NET SDK or NuGet access. Validate the pinned 2.2.0 package, metadata, request mapping and file adapter without network calls to Google. Obtain the CLI-generated package reference diff separately in the same CI run.
 
 ## Executor Verification
+
+CI [47168596114](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47168596114): exact Google.GenAI 2.2.0 restored; scratch probe passed text and hosted-file metadata mapping and reuse after borrowed adapter disposal. CLI-generated package-addition diff captured. Proceed with both supplemental adapters. No live API calls; collective review pending.
 
 ## Reviewer Verification
 

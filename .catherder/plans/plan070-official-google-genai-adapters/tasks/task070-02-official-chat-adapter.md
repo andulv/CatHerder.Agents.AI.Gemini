@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 070-02 — add a supplemental official Google.GenAI IChatClient path"
-status: not-started
+status: in-progress
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-11-28T04:04:00+01:00
+updated: 2026-12-03T19:00:00+01:00
 ---
 ## Required Context
 - `nuget-manager`
