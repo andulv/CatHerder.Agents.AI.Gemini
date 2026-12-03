@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 070-04 — verify and document supplemental official Google.GenAI adapters"
-status: not-started
+status: in-progress
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-11-28T04:04:00+01:00
+updated: 2026-12-03T19:02:27+01:00
 ---
 ## Required Context
 - `plan-task-standards`
@@ -40,6 +40,8 @@ Full package build/unit/integration status, pack inspection, README/roadmap upda
 # Execution
 
 ## Executor Notes
+
+Combine the independent packed-package install and contents check with Plan 058 T26. Both require testing the new package, not the stale checked-in preview binary. No publication.
 
 ## Executor Verification
 

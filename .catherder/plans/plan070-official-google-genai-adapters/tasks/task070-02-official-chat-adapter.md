@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 070-02 — add a supplemental official Google.GenAI IChatClient path"
-status: in-progress
+status: implemented
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-12-03T19:00:00+01:00
+updated: 2026-12-03T19:02:27+01:00
 ---
 ## Required Context
 - `nuget-manager`
@@ -41,6 +41,8 @@ Direct package/reference work, narrow extension/factory APIs, unit tests, and RE
 ## Executor Notes
 
 ## Executor Verification
+
+CI [47169091079](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47169091079): 147/147 unit tests, build 0 warnings/errors, pack passed. The exact pinned SDK is used. Offline HTTP mapping, lifecycle and ownership tests passed. No live calls; collective review pending.
 
 ## Reviewer Verification
 

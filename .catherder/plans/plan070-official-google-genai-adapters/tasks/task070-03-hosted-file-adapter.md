@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 070-03 — expose Google hosted files through the official IHostedFileClient adapter"
-status: in-progress
+status: implemented
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-12-03T19:01:00+01:00
+updated: 2026-12-03T19:02:27+01:00
 ---
 ## Required Context
 - `nuget-manager`
@@ -41,6 +41,8 @@ Narrow factory/extension APIs, offline lifecycle contract tests, README examples
 T02 and T03 can share the same package and tests without changing Interactions. Official adapters borrow the SDK Client. Explicit transfer-of-ownership wrappers dispose it; otherwise the parent SDK owner remains responsible. Hosted file methods retain the MEAI experimental marker.
 
 ## Executor Verification
+
+CI [47169091079](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47169091079): 147/147 unit tests, build 0 warnings/errors, pack passed. The exact pinned SDK is used. Offline HTTP mapping, lifecycle and ownership tests passed. No live calls; collective review pending.
 
 ## Reviewer Verification
 
