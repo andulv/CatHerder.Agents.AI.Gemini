@@ -4,7 +4,7 @@ description: "Project status and roadmap for CatHerder.Agents.AI.Gemini"
 ---
 # Project Status & Roadmap - CatHerder.Agents.AI.Gemini
 
-Last updated: 2026-12-03T19:10:35+01:00
+Last updated: 2026-12-03T19:19:06+01:00
 
 ## Phase Overview
 
@@ -22,13 +22,9 @@ Last updated: 2026-12-03T19:10:35+01:00
 - Plan 058: standalone CI, independent preview.2 package installation and release preparation verified.
 - Parent integration and live-provider review precede any public release.
 
-## Candidate Plans
+## Next Development Phase
 
-- Citation annotations and grounding/per-modality usage mapping.
-- Interactions file references, file search, MCP and Computer Use.
-- Video input, additional output modalities and response generation configuration.
-- Interaction lifecycle operations, background and agent APIs.
-- Explicit provider storage/retention policy (coordinate with the host).
+See [Plans 071–080](.catherder/plans/next-phase-roadmap.md) for priorities, dependencies, implementation tasks and GitHub issue links. These are planned improvements, not implemented features. Preview.2 collective review remains pending. No parent repository changes or publication are authorized by these plans.
 
 ## Validation
 - Default verification: `dotnet build` and `dotnet test tests/CatHerder.Agents.AI.Gemini.UnitTests`.
