@@ -1,9 +1,9 @@
 ---
 type: plan-spec
 description: "Plan 068 - function_result name resolution: read a name stored as a JSON element (persisted-and-reloaded results), and make the session-independent AdditionalProperties[\"name\"] contract explicit for continued requests"
-status: draft
+status: ready
 created: 2026-10-29T19:50:00+01:00
-updated: 2026-10-29T19:50:00+01:00
+updated: 2026-12-03T14:00:00+01:00
 ---
 # Plan 068 Spec — Function Result Name Resolution
 
@@ -59,4 +59,4 @@ matching `function_call` in the request.
 ## 7. Open Questions
 
 1. Should the client also accept the name from `FunctionResultContent.RawRepresentation` when it is a
-   step it produced? Recommendation: no — keep one documented contract. (open)
+   step it produced? Recommendation: no — keep one documented contract. (resolved: no; preserve the documented metadata contract and existing precedence).
