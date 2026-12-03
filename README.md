@@ -239,6 +239,30 @@ Optional:
 - `GEMINI_INTERACTIONS_BASE_URL` overrides the default endpoint.
 - `GEMINI_INTERACTIONS_ENABLE_BUILTIN_TOOLS=true` enables built-in tool smoke tests.
 
+### Optional consumer capability probes
+
+The existing live suite requires the API key and text model. The new probes
+also require their own environment variable. Run them individually to control
+cost. Use only synthetic data.
+
+| Environment variable | Probe |
+|---|---|
+| `GEMINI_LIVE_SERVICE_TIER=standard` (or priority/flex) | One text request; compare the requested tier with the reported tier. |
+| `GEMINI_LIVE_CACHE_PROBE=true` | Two requests with a stable synthetic prefix; report token counts, without assuming a cache hit. |
+| `GEMINI_LIVE_IMAGE_MODEL=<image-capable model ID>` | One streamed image generation and one non-streamed edit. |
+| `GEMINI_LIVE_BACKGROUND_PROBE=true` | Start, poll, map and delete one stored background interaction. |
+
+For example, with credentials already in the environment:
+
+```sh
+GEMINI_LIVE_SERVICE_TIER=standard dotnet test tests/CatHerder.Agents.AI.Gemini.IntegrationTests \
+  --filter FullyQualifiedName~RequestedServiceTierIsReported
+```
+
+Run the cache probe with the detailed console logger to view counts. Unsupported
+models or absent response fields require investigation; a mock test does not
+establish live support. No probe runs in default CI.
+
 ## Chat options
 
 The Interactions client maps temperature, maximum output tokens, top-p, top-k,
