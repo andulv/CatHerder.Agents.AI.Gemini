@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 070-03 — expose Google hosted files through the official IHostedFileClient adapter"
-status: not-started
+status: in-progress
 created: 2026-11-28T04:04:00+01:00
-updated: 2026-11-28T04:04:00+01:00
+updated: 2026-12-03T19:01:00+01:00
 ---
 ## Required Context
 - `nuget-manager`
@@ -37,6 +37,8 @@ Narrow factory/extension APIs, offline lifecycle contract tests, README examples
 # Execution
 
 ## Executor Notes
+
+T02 and T03 can share the same package and tests without changing Interactions. Official adapters borrow the SDK Client. Explicit transfer-of-ownership wrappers dispose it; otherwise the parent SDK owner remains responsible. Hosted file methods retain the MEAI experimental marker.
 
 ## Executor Verification
 
