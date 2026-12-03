@@ -67,7 +67,21 @@ var response = await client.GetResponseAsync(
 ```
 
 Other `AITool` types that are not `AIFunctionDeclaration` throw `NotSupportedException`.
-Built-in tool calls and results are represented as informational `FunctionCallContent` / `FunctionResultContent` values in response content.
+Built-in tool activity uses MEAI hosted-tool content: `WebSearchToolCallContent` /
+`WebSearchToolResultContent`, `CodeInterpreterToolCallContent` /
+`CodeInterpreterToolResultContent`, and the base `ToolCallContent` /
+`ToolResultContent` for other Gemini tools. The IDs pair calls and results.
+Additional properties preserve the provider's arguments, result and other metadata;
+search outputs contain source URIs and titles when available. Code execution input
+uses source-code data and its output uses text or error content.
+
+This is a breaking change from the old informational function-content representation.
+Only local functions use `FunctionCallContent` and `FunctionResultContent`.
+Previously persisted conversations with the old hosted function records may need
+migration by the host. The client explicitly omits hosted tool records from
+assistant-history replay (including records from other providers). Tool-role
+messages must contain local function results only. The live server-side tool
+history is owned by Gemini.
 
 ## Continued Function Results
 

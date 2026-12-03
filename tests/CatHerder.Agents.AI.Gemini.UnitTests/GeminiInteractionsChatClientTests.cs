@@ -837,7 +837,7 @@ public sealed class GeminiInteractionsChatClientTests
     }
 
     [Fact]
-    public async Task GetResponseAsync_MapsGeminiBuiltInToolSteps_AsInformationalMeaiContent()
+    public async Task GetResponseAsync_MapsGeminiBuiltInToolSteps_AsHostedMeaiContent()
     {
         var responseJson = JsonSerializer.Serialize(new
         {
@@ -892,16 +892,18 @@ public sealed class GeminiInteractionsChatClientTests
 
         Assert.Equal("Oslo is cloudy today.", message.Text);
 
-        var functionCall = Assert.Single(message.Contents.OfType<FunctionCallContent>());
-        Assert.True(functionCall.InformationalOnly);
-        Assert.Equal("search-123", functionCall.CallId);
-        Assert.Equal("google_search", functionCall.Name);
-        Assert.Contains("weather oslo", functionCall.Arguments!["queries"]?.ToString());
+        var search = Assert.Single(message.Contents.OfType<WebSearchToolCallContent>());
+        Assert.Equal("search-123", search.CallId);
+        Assert.Equal("weather oslo", Assert.Single(search.Queries!));
 
-        var functionResult = Assert.Single(message.Contents.OfType<FunctionResultContent>());
-        Assert.Equal("search-123", functionResult.CallId);
-        Assert.Contains("rendered_content", functionResult.Result?.ToString());
-        Assert.Contains("Example Weather", functionResult.Result?.ToString());
+        var result = Assert.Single(message.Contents.OfType<WebSearchToolResultContent>());
+        Assert.Equal("search-123", result.CallId);
+        var source = Assert.IsType<UriContent>(Assert.Single(result.Outputs!));
+        Assert.Equal(new Uri("https://example.com/weather"), source.Uri);
+        Assert.Equal("Example Weather", source.AdditionalProperties!["title"]);
+        Assert.Equal("<div>chips</div>", result.AdditionalProperties!["rendered_content"]?.ToString());
+        Assert.Empty(message.Contents.OfType<FunctionCallContent>());
+        Assert.Empty(message.Contents.OfType<FunctionResultContent>());
     }
 
     [Fact]
@@ -949,12 +951,11 @@ public sealed class GeminiInteractionsChatClientTests
 
         Assert.Equal("Grounded answer.", message.Text);
 
-        var functionCall = Assert.Single(message.Contents.OfType<FunctionCallContent>());
-        Assert.True(functionCall.InformationalOnly);
-        Assert.Equal("search-456", functionCall.CallId);
-        Assert.Equal("google_search", functionCall.Name);
-        Assert.NotNull(functionCall.Arguments);
-        Assert.Empty(functionCall.Arguments);
+        var search = Assert.Single(message.Contents.OfType<WebSearchToolCallContent>());
+        Assert.Equal("search-456", search.CallId);
+        Assert.Null(search.Queries);
+        Assert.Empty(message.Contents.OfType<FunctionCallContent>());
+        Assert.Empty(message.Contents.OfType<FunctionResultContent>());
     }
 
     [Fact]

@@ -179,6 +179,41 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
     }
 
     [Fact]
+    public async Task AssistantHostedToolHistoryIsNotReplayed()
+    {
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var history = new ChatMessage(ChatRole.Assistant,
+            [new WebSearchToolCallContent("hosted"), new WebSearchToolResultContent("hosted"),
+             new ToolCallContent("maps"), new ToolResultContent("maps"), new TextContent("Answer.")]);
+        var restored = JsonSerializer.Deserialize<ChatMessage>(
+            JsonSerializer.Serialize(history, AIJsonUtilities.DefaultOptions), AIJsonUtilities.DefaultOptions)!;
+
+        await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Search"), restored,
+            new ChatMessage(ChatRole.User, "Continue")]);
+
+        var payload = ParseCapturedPayload(handler);
+        var input = Assert.IsType<JsonArray>(payload["input"]);
+        Assert.Equal(3, input.Count);
+        Assert.Equal("model_output", input[1]!["type"]!.GetValue<string>());
+        Assert.Equal("Answer.", input[1]!["content"]![0]!["text"]!.GetValue<string>());
+        Assert.DoesNotContain("hosted", input.ToJsonString());
+        Assert.DoesNotContain("maps", input.ToJsonString());
+    }
+
+    [Fact]
+    public async Task ToolRoleRejectsHostedResult()
+    {
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.GetResponseAsync([
+            new ChatMessage(ChatRole.Tool, [new ToolResultContent("hosted")])
+        ], new ChatOptions { ConversationId = "interaction-123" }));
+    }
+
+    [Fact]
     public async Task GetResponseAsync_UsesTypedRequestPayload_ForToolRoundTripTranscript()
     {
         var handler = new JsonRecordingHandler();
@@ -750,7 +785,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
     }
 
     [Fact]
-    public async Task GetStreamingResponseAsync_GeminiBuiltInToolStream_EmitsInformationalToolContent_AndToolTelemetry()
+    public async Task GetStreamingResponseAsync_GeminiBuiltInToolStream_EmitsHostedToolContent()
     {
         var handler = new StreamingRequestHandler(
             CreateSseResponse(CreateSsePayload(
@@ -770,12 +805,19 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
                       "index": 0,
                       "step": {
                         "type": "google_search_call",
-                        "id": "search-456",
-                        "arguments": {
-                          "queries": ["restaurants bergen"]
-                        }
+                        "id": "search-456"
                       },
                       "event_type": "step.start"
+                    }
+                    """),
+                BuildEvent("step.delta", """
+                    {
+                      "index": 0,
+                      "delta": {
+                        "type": "google_search_call",
+                        "arguments": {"queries": ["restaurants bergen"]}
+                      },
+                      "event_type": "step.delta"
                     }
                     """),
                 BuildEvent("step.stop", """
@@ -855,14 +897,16 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
         var updates = await CollectUpdatesAsync(client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Find restaurants") ]));
         var response = updates.ToChatResponse();
 
-        var functionCall = Assert.Single(AllContents(updates).OfType<FunctionCallContent>());
-        Assert.True(functionCall.InformationalOnly);
-        Assert.Equal("search-456", functionCall.CallId);
-        Assert.Equal("google_search", functionCall.Name);
+        var search = Assert.Single(AllContents(updates).OfType<WebSearchToolCallContent>());
+        Assert.Equal("search-456", search.CallId);
+        Assert.Equal("restaurants bergen", Assert.Single(search.Queries!));
 
-        var functionResult = Assert.Single(AllContents(updates).OfType<FunctionResultContent>());
-        Assert.Equal("search-456", functionResult.CallId);
-        Assert.Contains("rendered_content", functionResult.Result?.ToString());
+        var result = Assert.Single(AllContents(updates).OfType<WebSearchToolResultContent>());
+        Assert.Equal("search-456", result.CallId);
+        Assert.Equal("<div>chips</div>", result.AdditionalProperties!["rendered_content"]?.ToString());
+        Assert.Equal(new Uri("https://example.com/bergen"), Assert.IsType<UriContent>(Assert.Single(result.Outputs!)).Uri);
+        Assert.Empty(AllContents(updates).OfType<FunctionCallContent>());
+        Assert.Empty(AllContents(updates).OfType<FunctionResultContent>());
         Assert.Equal("Try these places.", response.Messages.Single().Text);
     }
 

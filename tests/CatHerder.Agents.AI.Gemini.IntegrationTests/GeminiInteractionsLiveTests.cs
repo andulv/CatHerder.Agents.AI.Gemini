@@ -278,6 +278,11 @@ public sealed class GeminiInteractionsLiveTests
             new ChatOptions { Tools = [new HostedWebSearchTool()] });
 
         Assert.False(string.IsNullOrWhiteSpace(response.Text));
+        var contents = response.Messages.SelectMany(m => m.Contents).ToArray();
+        Assert.NotEmpty(contents.OfType<WebSearchToolCallContent>());
+        Assert.NotEmpty(contents.OfType<WebSearchToolResultContent>());
+        Assert.Empty(contents.OfType<FunctionCallContent>());
+        Assert.Empty(contents.OfType<FunctionResultContent>());
     }
 }
 

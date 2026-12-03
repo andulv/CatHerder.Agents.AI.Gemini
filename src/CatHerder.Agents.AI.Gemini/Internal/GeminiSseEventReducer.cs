@@ -161,8 +161,8 @@ internal sealed class GeminiSseEventReducer
             EmitFunctionCallIfReady(content, updates, requireComplete: false);
         }
 
-        EmitBuiltInToolCallIfReady(content, updates);
-        EmitBuiltInToolResultIfReady(content, updates);
+        // Hosted steps may receive their arguments/results in later deltas.
+        // Emit once at step.stop (or interaction.completed), not at step.start.
     }
 
     private void HandleStepDelta(JsonObject? payload, List<ChatResponseUpdate> updates)
@@ -263,7 +263,6 @@ internal sealed class GeminiSseEventReducer
                     MergePayload(content, delta);
                     content.Type = deltaType;
                     content.Id = OptionalString(delta, "id", "step.delta", "$.delta.id") ?? content.Id;
-                    EmitBuiltInToolCallIfReady(content, updates);
                     break;
                 }
 
@@ -273,7 +272,6 @@ internal sealed class GeminiSseEventReducer
                     MergePayload(content, delta);
                     content.Type = deltaType;
                     content.CallId = OptionalString(delta, "call_id", "step.delta", "$.delta.call_id") ?? content.CallId;
-                    EmitBuiltInToolResultIfReady(content, updates);
                     break;
                 }
 
@@ -426,8 +424,7 @@ internal sealed class GeminiSseEventReducer
     {
         if (content.FunctionCallEmitted
             || content.Payload is null
-            || !GeminiBuiltInToolBridge.IsBuiltInToolCallType(content.Type)
-            || string.IsNullOrWhiteSpace(content.Id))
+            || !GeminiBuiltInToolBridge.IsBuiltInToolCallType(content.Type))
         {
             return;
         }
@@ -440,9 +437,7 @@ internal sealed class GeminiSseEventReducer
     {
         if (content.FunctionResultEmitted
             || content.Payload is null
-            || !GeminiBuiltInToolBridge.IsBuiltInToolResultType(content.Type)
-            || string.IsNullOrWhiteSpace(content.CallId)
-            || !GeminiBuiltInToolBridge.HasResultValue(content.Payload))
+            || !GeminiBuiltInToolBridge.IsBuiltInToolResultType(content.Type))
         {
             return;
         }

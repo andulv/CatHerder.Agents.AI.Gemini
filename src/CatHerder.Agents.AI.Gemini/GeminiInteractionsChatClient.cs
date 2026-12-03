@@ -473,11 +473,6 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                     $"Gemini Interactions cannot send '{content.GetType().Name}' content in a tool message; tool messages carry function results only.");
             }
 
-            if (GeminiBuiltInToolBridge.IsInformationalBuiltInTool(functionResult))
-            {
-                continue;
-            }
-
             steps.Add(new GeminiInteractionInputStep
             {
                 Type = "function_result",
@@ -512,12 +507,6 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         {
             switch (item)
             {
-                case FunctionCallContent functionCall when GeminiBuiltInToolBridge.IsInformationalBuiltInTool(functionCall):
-                    break;
-
-                case FunctionResultContent functionResult when GeminiBuiltInToolBridge.IsInformationalBuiltInTool(functionResult):
-                    break;
-
                 case TextContent textContent:
                     if (!string.IsNullOrWhiteSpace(textContent.Text))
                     {
@@ -592,6 +581,14 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                     });
 
                     break;
+
+                // Hosted tool records are observational history. The server owns their
+                // execution; never replay them as client function calls/results.
+                case ToolCallContent or ToolResultContent when message.Role == ChatRole.Assistant:
+                    break;
+
+                case ToolCallContent or ToolResultContent:
+                    throw new NotSupportedException("Hosted tool activity is supported only in assistant history.");
             }
         }
 
@@ -604,7 +601,9 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             });
         }
 
-        if (content.Count == 0)
+        if (content.Count == 0 && !(message.Role == ChatRole.Assistant &&
+            message.Contents.Count > 0 && message.Contents.All(item =>
+                item is ToolCallContent and not FunctionCallContent or ToolResultContent and not FunctionResultContent)))
         {
             content.Add(new GeminiInteractionContent
             {

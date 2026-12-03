@@ -1,156 +1,147 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
 
 namespace CatHerder.Agents.AI.Gemini;
 
+// Hosted tool activity is observational, not a local function invocation.
+// Use MEAI's built-in types so persisted conversations need no custom registration.
 internal static class GeminiBuiltInToolBridge
 {
-    private const string BuiltInToolMarkerKey = "catherder.agents.ai.gemini.built_in_tool";
-    private const string ToolNameKey = "name";
-    private const string ToolTypeKey = "tool_type";
-    private const string IsErrorKey = "is_error";
-
     public static bool IsBuiltInToolCallType(string? type)
         => IsBuiltInToolType(type, "_call");
 
     public static bool IsBuiltInToolResultType(string? type)
         => IsBuiltInToolType(type, "_result");
 
-    public static FunctionCallContent CreateToolCall(JsonObject payload)
+    public static ToolCallContent CreateToolCall(JsonObject payload)
     {
         var toolName = GetToolName(GetRequiredString(payload, "type"), "_call");
         var callId = GetRequiredString(payload, "id");
-
-        // Built-in tools such as google_search legitimately carry no arguments.
-        var arguments = payload["arguments"] is { } argumentsNode
-            ? JsonSerializer.Deserialize<Dictionary<string, object?>>(argumentsNode.ToJsonString()) ?? new()
-            : new Dictionary<string, object?>();
-
-        return new FunctionCallContent(callId, toolName, arguments)
+        var arguments = payload["arguments"] as JsonObject;
+        ToolCallContent content = toolName switch
         {
-            InformationalOnly = true,
-            AdditionalProperties = CreateAdditionalProperties(toolName),
+            "google_search" => new WebSearchToolCallContent(callId)
+            {
+                Queries = arguments?["queries"] is JsonArray queries
+                    ? queries.Select(ReadString).OfType<string>().ToList() : null,
+            },
+            "code_execution" => new CodeInterpreterToolCallContent(callId)
+            {
+                Inputs = ReadString(arguments?["code"]) is { } code
+                    ? [new DataContent(Encoding.UTF8.GetBytes(code),
+                        ReadString(arguments?["language"]) is null or "python" or "PYTHON"
+                            ? "text/x-python" : "text/x-source-code")]
+                    : null,
+            },
+            _ => new ToolCallContent(callId),
         };
+        SetMetadata(content, toolName, payload);
+        return content;
     }
 
-    public static FunctionResultContent CreateToolResult(JsonObject payload)
+    public static ToolResultContent CreateToolResult(JsonObject payload)
     {
         var toolName = GetToolName(GetRequiredString(payload, "type"), "_result");
         var callId = GetRequiredString(payload, "call_id");
-        var resultValue = GetResultValue(payload)
-            ?? throw new InvalidOperationException($"Gemini built-in tool result '{toolName}' has no result payload.");
+        if (!HasResultValue(payload))
+            throw new InvalidOperationException($"Gemini built-in tool result '{toolName}' has no result payload.");
 
-        var resultContent = new FunctionResultContent(callId, resultValue)
+        var isError = payload["is_error"] is JsonValue flag && flag.TryGetValue<bool>(out var value) && value;
+        var result = payload["result"];
+        ToolResultContent content = toolName switch
         {
-            AdditionalProperties = CreateAdditionalProperties(toolName),
+            "google_search" => new WebSearchToolResultContent(callId)
+            {
+                Outputs = isError ? [CreateError(result, payload)] : MapSearchOutputs(result),
+            },
+            "code_execution" => new CodeInterpreterToolResultContent(callId)
+            {
+                Outputs = isError ? [CreateError(result, payload)]
+                    : result is null ? [] : [new TextContent(ReadString(result) ?? result.ToJsonString())],
+            },
+            _ => new ToolResultContent(callId),
         };
+        SetMetadata(content, toolName, payload);
+        return content;
+    }
 
-        if (payload["is_error"] is JsonValue isErrorNode
-            && isErrorNode.TryGetValue<bool>(out var isError))
+    private static List<AIContent> MapSearchOutputs(JsonNode? result)
+    {
+        var outputs = new List<AIContent>();
+        if (result is not JsonArray sources)
         {
-            resultContent.AdditionalProperties![IsErrorKey] = isError;
+            if (result is not null) outputs.Add(new TextContent(ReadString(result) ?? result.ToJsonString()));
+            return outputs;
         }
 
-        return resultContent;
+        foreach (var source in sources)
+        {
+            if (source is JsonObject record &&
+                Uri.TryCreate(ReadString(record["url"]), UriKind.Absolute, out var uri) &&
+                uri.Scheme is "http" or "https")
+            {
+                var item = new UriContent(uri, "text/html");
+                if (ReadString(record["title"]) is { } title)
+                    item.AdditionalProperties = new AdditionalPropertiesDictionary { ["title"] = title };
+                outputs.Add(item);
+            }
+            else if (source is not null)
+            {
+                // Preserve an unfamiliar source without interpreting it as a URI.
+                outputs.Add(new TextContent(ReadString(source) ?? source.ToJsonString()));
+            }
+        }
+
+        return outputs;
+    }
+
+    private static ErrorContent CreateError(JsonNode? result, JsonObject payload)
+        => new(ReadString(result) ?? result?.ToJsonString() ?? ReadString(payload["error"]) ?? "Gemini hosted tool failed.")
+        {
+            Details = payload.ToJsonString(),
+        };
+
+    private static void SetMetadata(AIContent content, string name, JsonObject payload)
+    {
+        content.RawRepresentation = payload.DeepClone();
+        var properties = new AdditionalPropertiesDictionary
+        {
+            ["name"] = name,
+            ["tool_type"] = name,
+        };
+        foreach (var entry in payload)
+        {
+            if (entry.Key is "type" or "id" or "call_id" or "signature" or "name" or "tool_type") continue;
+            // JsonElement is a durable JSON value after AIJsonUtilities round trips.
+            properties[entry.Key] = entry.Value is null ? null : JsonSerializer.SerializeToElement(entry.Value);
+        }
+        content.AdditionalProperties = properties;
     }
 
     public static bool HasResultValue(JsonObject payload)
-        => GetResultValue(payload) is not null;
+        => payload.Any(p => p.Key is not ("type" or "id" or "call_id" or "signature") && p.Value is not null);
 
-    public static bool IsInformationalBuiltInTool(AIContent content)
-    {
-        return content.AdditionalProperties?.TryGetValue(BuiltInToolMarkerKey, out var marker) == true
-            && marker is true;
-    }
-
-    public static string GetToolName(AIContent content)
-        => GetRequiredAdditionalProperty(content, ToolNameKey);
-
-    public static string GetToolType(AIContent content)
-        => GetRequiredAdditionalProperty(content, ToolTypeKey);
-
-    public static bool IsError(FunctionResultContent content)
-    {
-        if (content.AdditionalProperties?.TryGetValue(IsErrorKey, out var value) != true)
-        {
-            return false;
-        }
-
-        return value is bool isError
-            ? isError
-            : throw new InvalidOperationException($"Gemini built-in tool result '{content.CallId}' has a non-boolean '{IsErrorKey}' flag.");
-    }
-
-    private static AdditionalPropertiesDictionary CreateAdditionalProperties(string toolName)
-    {
-        return new AdditionalPropertiesDictionary
-        {
-            [BuiltInToolMarkerKey] = true,
-            [ToolNameKey] = toolName,
-            [ToolTypeKey] = toolName,
-        };
-    }
-
-    private static object? GetResultValue(JsonObject payload)
-    {
-        var clone = (JsonObject)payload.DeepClone();
-        clone.Remove("type");
-        clone.Remove("call_id");
-        clone.Remove("signature");
-
-        if (clone.Count == 0)
-        {
-            return null;
-        }
-
-        if (clone.Count == 1 && clone.TryGetPropertyValue("result", out var resultNode))
-        {
-            return resultNode?.DeepClone();
-        }
-
-        return clone;
-    }
+    private static string? ReadString(JsonNode? node)
+        => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     private static string GetToolName(string type, string suffix)
     {
         if (!IsBuiltInToolType(type, suffix))
-        {
             throw new InvalidOperationException($"Unsupported Gemini built-in tool type '{type}'.");
-        }
-
         return type[..^suffix.Length];
     }
 
+    // Keep the existing forward-compatible suffix rule until Plan 066.
     private static bool IsBuiltInToolType(string? type, string suffix)
-    {
-        return !string.IsNullOrWhiteSpace(type)
-            && type.EndsWith(suffix, StringComparison.Ordinal)
-            && type != $"function{suffix}";
-    }
+        => !string.IsNullOrWhiteSpace(type) && type.Length > suffix.Length
+            && type.EndsWith(suffix, StringComparison.Ordinal) && type != $"function{suffix}";
 
     private static string GetRequiredString(JsonObject payload, string propertyName)
     {
-        var value = payload[propertyName]?.GetValue<string>();
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            return value;
-        }
-
+        var value = ReadString(payload[propertyName]);
+        if (!string.IsNullOrWhiteSpace(value)) return value;
         throw new InvalidOperationException($"Gemini built-in tool payload is missing required '{propertyName}'.");
-    }
-
-    private static string GetRequiredAdditionalProperty(AIContent content, string propertyName)
-    {
-        var value = content.AdditionalProperties?.TryGetValue(propertyName, out var propertyValue) == true
-            ? propertyValue as string
-            : null;
-
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            return value;
-        }
-
-        throw new InvalidOperationException($"Gemini built-in tool content is missing required '{propertyName}'.");
     }
 }
