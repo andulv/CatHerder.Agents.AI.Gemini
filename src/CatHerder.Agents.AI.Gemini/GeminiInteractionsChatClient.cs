@@ -87,8 +87,9 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        var resultCallIds = CollectFunctionResultCallIds(messages);
-        var request = BuildRequest(messages, options, stream: false);
+        var messageList = messages as IReadOnlyList<ChatMessage> ?? messages.ToList();
+        var resultCallIds = CollectFunctionResultCallIds(messageList);
+        var request = BuildRequest(messageList, options, stream: false);
         _logger?.LogDebug("Sending Interactions request for model {ModelId}", options?.ModelId ?? _modelId);
 
         using var response = await SendInteractionRequestAsync(request, acceptEventStream: false, HttpCompletionOption.ResponseContentRead, cancellationToken);
@@ -150,8 +151,9 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var resultCallIds = CollectFunctionResultCallIds(messages);
-        var sseEnumerator = StreamWithSseAsync(messages, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        var messageList = messages as IReadOnlyList<ChatMessage> ?? messages.ToList();
+        var resultCallIds = CollectFunctionResultCallIds(messageList);
+        var sseEnumerator = StreamWithSseAsync(messageList, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
 
         try
         {
@@ -355,7 +357,13 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
     private static NormalizedMessages NormalizeMessages(IEnumerable<ChatMessage> messages, string? optionInstructions)
     {
-        var messageList = messages.ToList();
+        var messageList = messages as IReadOnlyList<ChatMessage> ?? messages.ToList();
+        foreach (var message in messageList)
+        {
+            if (message.Role != ChatRole.System && message.Role != ChatRole.User &&
+                message.Role != ChatRole.Assistant && message.Role != ChatRole.Tool)
+                throw new NotSupportedException($"Gemini Interactions cannot send the '{message.Role}' message role.");
+        }
         var systemInstructionParts = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(optionInstructions))
@@ -439,10 +447,23 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     private static void AddAssistantInputSteps(ChatMessage turn, IReadOnlyList<ChatMessage> turns, List<GeminiInteractionInputStep> steps)
     {
         var modelOutputContent = new List<GeminiInteractionContent>();
+
+        void FlushModelOutput()
+        {
+            if (modelOutputContent.Count == 0) return;
+            steps.Add(new GeminiInteractionInputStep
+            {
+                Type = "model_output",
+                Content = modelOutputContent,
+            });
+            modelOutputContent = [];
+        }
+
         foreach (var item in MapTurnContent(turn, turns))
         {
             if (item.Type == "function_call")
             {
+                FlushModelOutput();
                 steps.Add(new GeminiInteractionInputStep
                 {
                     Type = "function_call",
@@ -461,14 +482,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             modelOutputContent.Add(item);
         }
 
-        if (modelOutputContent.Count > 0)
-        {
-            steps.Add(new GeminiInteractionInputStep
-            {
-                Type = "model_output",
-                Content = modelOutputContent,
-            });
-        }
+        FlushModelOutput();
     }
 
     private static void AddFunctionResultInputSteps(
@@ -520,7 +534,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             switch (item)
             {
                 case TextContent textContent:
-                    if (!string.IsNullOrWhiteSpace(textContent.Text))
+                    if (textContent.Text is not null)
                     {
                         hasTextContent = true;
                         content.Add(new GeminiInteractionContent
@@ -1143,8 +1157,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 modelId: modelId);
         }
 
-        var textParts = new List<string>();
-        var additionalContents = new List<AIContent>();
+        var contents = new List<AIContent>();
 
         var stepIndex = 0;
         foreach (var step in steps)
@@ -1159,14 +1172,14 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                     modelId: modelId);
             }
 
-            MapStep(stepObject, textParts, additionalContents, logger, $"$.steps[{stepIndex}]", interactionId, modelId);
+            MapStep(stepObject, contents, $"$.steps[{stepIndex}]", interactionId, modelId);
             stepIndex++;
         }
 
-        var responseText = string.Join("\n", textParts);
-        var assistantMessage = new ChatMessage(ChatRole.Assistant, responseText);
-        foreach (var content in additionalContents)
-            assistantMessage.Contents.Add(content);
+        var assistantMessage = new ChatMessage(ChatRole.Assistant, contents)
+        {
+            MessageId = interactionId,
+        };
 
         var chatResponse = new ChatResponse(assistantMessage)
         {
@@ -1177,6 +1190,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         // Map usage
         chatResponse.Usage = GeminiUsageMapper.Map(interaction["usage"]);
+        RememberFunctionNames(contents);
 
         if (!string.IsNullOrEmpty(interactionId))
         {
@@ -1195,9 +1209,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
     private static void MapStep(
         JsonObject step,
-        List<string> textParts,
         List<AIContent> additionalContents,
-        ILogger? logger,
         string stepPath,
         string? interactionId,
         string? modelId)
@@ -1206,7 +1218,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         if (type == "model_output")
         {
-            MapModelOutputStep(step, textParts, additionalContents, logger, stepPath, interactionId, modelId);
+            MapModelOutputStep(step, additionalContents, stepPath, interactionId, modelId);
             return;
         }
 
@@ -1245,9 +1257,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
     private static void MapModelOutputStep(
         JsonObject step,
-        List<string> textParts,
         List<AIContent> additionalContents,
-        ILogger? logger,
         string stepPath,
         string? interactionId,
         string? modelId)
@@ -1279,11 +1289,9 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             var type = GetRequiredString(contentObject, "type", $"{contentPath}.type", interactionId, modelId);
             if (type == "text")
             {
-                var text = GetRequiredString(contentObject, "text", $"{contentPath}.text", interactionId, modelId);
-                if (!string.IsNullOrEmpty(text))
-                {
-                    textParts.Add(text);
-                }
+                var text = GetRequiredString(contentObject, "text", $"{contentPath}.text", interactionId, modelId, allowEmpty: true);
+                if (text.Length > 0)
+                    additionalContents.Add(new TextContent(text));
 
                 continue;
             }
@@ -1360,7 +1368,11 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 modelId: modelId);
         }
 
-        RememberFunctionName(callId, name);
+        if (additionalContents.OfType<FunctionCallContent>().Any(call => call.CallId == callId))
+            throw new GeminiProtocolException("Gemini returned a duplicate local function call ID.",
+                operationName: nameof(GetResponseAsync), jsonPath: $"{payloadPath}.id",
+                responseId: interactionId, modelId: modelId);
+
         try
         {
             var argumentsJson = argumentsNode.ToJsonString();
@@ -1382,7 +1394,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         }
     }
 
-    private static string GetRequiredString(JsonObject payload, string propertyName, string jsonPath, string? responseId, string? modelId)
+    private static string GetRequiredString(JsonObject payload, string propertyName, string jsonPath, string? responseId, string? modelId, bool allowEmpty = false)
     {
         if (!payload.TryGetPropertyValue(propertyName, out var node) || node is null)
         {
@@ -1397,7 +1409,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         try
         {
             var value = node.GetValue<string>();
-            if (!string.IsNullOrWhiteSpace(value))
+            if (allowEmpty || !string.IsNullOrWhiteSpace(value))
             {
                 return value;
             }

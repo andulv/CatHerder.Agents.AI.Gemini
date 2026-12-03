@@ -10,6 +10,7 @@ internal sealed class GeminiSseEventReducer
 {
     private readonly ILogger? _logger;
     private readonly Dictionary<int, InFlightContent> _contentByIndex = new();
+    private readonly HashSet<string> _emittedCallIds = new(StringComparer.Ordinal);
 
     private string? _responseId;
     private string? _messageId;
@@ -26,6 +27,9 @@ internal sealed class GeminiSseEventReducer
     public IReadOnlyList<ChatResponseUpdate> Reduce(string eventType, JsonObject? payload)
     {
         var updates = new List<ChatResponseUpdate>();
+
+        if (TerminalReceived && eventType is "step.start" or "step.delta" or "step.stop")
+            throw Protocol("Gemini sent a step event after terminal completion.", eventType, "$.index");
 
         switch (eventType)
         {
@@ -133,6 +137,9 @@ internal sealed class GeminiSseEventReducer
             throw Protocol($"Unsupported Gemini SSE step type '{type}'.", "step.start", "$.step.type");
         }
 
+        if (_contentByIndex.ContainsKey(index))
+            throw Protocol("Gemini repeated a step.start index.", "step.start", "$.index");
+
         if (type is "user_input" or "function_result")
         {
             _contentByIndex[index] = new InFlightContent(type);
@@ -160,13 +167,8 @@ internal sealed class GeminiSseEventReducer
             EmitThoughtSummary(step, updates);
         }
 
-        if (type != "function_call" || !IsEmptyObject(content.Arguments))
-        {
-            EmitFunctionCallIfReady(content, updates, requireComplete: false);
-        }
-
-        // Hosted steps may receive their arguments/results in later deltas.
-        // Emit once at step.stop (or interaction.completed), not at step.start.
+        // Both local and hosted tool steps may receive data in later deltas.
+        // Only expose executable calls once the step is complete.
     }
 
     private void HandleStepDelta(JsonObject? payload, List<ChatResponseUpdate> updates)
@@ -178,15 +180,24 @@ internal sealed class GeminiSseEventReducer
 
         var deltaType = RequireString(delta, "type", "step.delta", "$.delta.type");
 
-        if (_contentByIndex.TryGetValue(index, out var existing) &&
-            existing.Type is "user_input" or "function_result") return;
+        if (_contentByIndex.TryGetValue(index, out var existing))
+        {
+            if (existing.Completed)
+                throw Protocol("Gemini sent a delta after step.stop.", "step.delta", "$.index");
+            if (existing.Type is "user_input" or "function_result") return;
+            if (existing.Type == "function_call" && deltaType is not ("arguments" or "arguments_delta" or "function_call"))
+                throw Protocol("Unexpected delta type for a function call.", "step.delta", "$.delta.type");
+            if (existing.Type != "function_call" && deltaType is "arguments" or "arguments_delta" or "function_call")
+                throw Protocol("Function call delta does not match its step.", "step.delta", "$.delta.type");
+        }
 
         switch (deltaType)
         {
             case "text":
                 var content = GetOrCreateContent(index, deltaType);
                 MergePayload(content, delta);
-                var text = RequireString(delta, "text", "step.delta", "$.delta.text");
+                var text = OptionalString(delta, "text", "step.delta", "$.delta.text")
+                    ?? throw Protocol("Gemini SSE text delta must contain a string.", "step.delta", "$.delta.text");
                 if (!string.IsNullOrEmpty(text))
                 {
                     updates.Add(CreateTextUpdate(text));
@@ -244,14 +255,15 @@ internal sealed class GeminiSseEventReducer
                 content = GetOrCreateContent(index, deltaType);
                 MergePayload(content, delta);
                 content.Type = "function_call";
-                content.Id = OptionalString(delta, "id", "step.delta", "$.delta.id") ?? content.Id;
-                content.Name = OptionalString(delta, "name", "step.delta", "$.delta.name") ?? content.Name;
+                content.Id = CheckIdentity(content.Id, OptionalString(delta, "id", "step.delta", "$.delta.id"), "id");
+                content.Name = CheckIdentity(content.Name, OptionalString(delta, "name", "step.delta", "$.delta.name"), "name");
                 if (delta["arguments"] is not null)
                 {
+                    // A full snapshot replaces earlier fragments. Subsequent
+                    // arguments_delta events start a new streamed JSON value.
                     content.Arguments = delta["arguments"]?.DeepClone();
+                    content.ArgumentsJsonBuilder = null;
                 }
-
-                EmitFunctionCallIfReady(content, updates, requireComplete: false);
                 break;
 
             case "image":
@@ -294,9 +306,7 @@ internal sealed class GeminiSseEventReducer
 
         if (_contentByIndex.TryGetValue(index, out var content))
         {
-            EmitFunctionCallIfReady(content, updates, requireComplete: true);
-            EmitBuiltInToolCallIfReady(content, updates);
-            EmitBuiltInToolResultIfReady(content, updates);
+            CompleteStep(content, updates);
         }
     }
 
@@ -309,22 +319,18 @@ internal sealed class GeminiSseEventReducer
         if (TerminalReceived) return;
         CaptureInteractionMetadata(interaction);
 
-        foreach (var content in _contentByIndex.Values)
-        {
-            EmitFunctionCallIfReady(content, updates, requireComplete: true);
-            EmitBuiltInToolCallIfReady(content, updates);
-            EmitBuiltInToolResultIfReady(content, updates);
-        }
-
         var usage = GeminiUsageMapper.Map(interaction["usage"]);
         var status = OptionalString(interaction, "status", eventType, "$.interaction.status");
         var finishReason = GeminiInteractionsChatClient.MapFinishReason(status);
 
-        if (string.Equals(status, "incomplete", StringComparison.OrdinalIgnoreCase))
+        foreach (var entry in _contentByIndex.OrderBy(entry => entry.Key))
         {
-            updates.Add(CreateContentsUpdate([
-                new TextContent("[Response truncated — max output tokens reached]"),
-            ]));
+            // A length/content-filter termination may leave an unfinished call.
+            // Never expose that call as executable; completed steps remain intact.
+            if (entry.Value.Type == "function_call" &&
+                (finishReason == ChatFinishReason.Length || finishReason == ChatFinishReason.ContentFilter))
+                continue;
+            CompleteStep(entry.Value, updates);
         }
 
         var contents = usage is null
@@ -334,6 +340,23 @@ internal sealed class GeminiSseEventReducer
         update.FinishReason = finishReason;
         updates.Add(update);
         TerminalReceived = true;
+    }
+
+    private void CompleteStep(InFlightContent content, List<ChatResponseUpdate> updates)
+    {
+        if (content.Completed) return;
+        EmitFunctionCallIfReady(content, updates, requireComplete: true);
+        EmitBuiltInToolCallIfReady(content, updates);
+        EmitBuiltInToolResultIfReady(content, updates);
+        content.Completed = true;
+    }
+
+    private static string? CheckIdentity(string? current, string? next, string field)
+    {
+        if (next is null) return current;
+        if (string.IsNullOrWhiteSpace(next) || (current is not null && current != next))
+            throw Protocol($"Gemini changed a streamed function call {field}.", "step.delta", $"$.delta.{field}");
+        return next;
     }
 
     private InFlightContent GetOrCreateContent(int index, string type)
@@ -375,6 +398,9 @@ internal sealed class GeminiSseEventReducer
         {
             throw Protocol("Gemini streamed function_call arguments must be a JSON object.", "step.stop", "$.delta.arguments");
         }
+
+        if (!_emittedCallIds.Add(content.Id))
+            throw Protocol("Gemini returned a duplicate local function call ID.", "step.stop", "$.delta.id");
 
         var argumentsJson = arguments.ToJsonString();
         var functionCall = FunctionCallContent.CreateFromParsedArguments(
@@ -421,11 +447,12 @@ internal sealed class GeminiSseEventReducer
         var argumentsDelta = TryGetString(delta, "partial_arguments")
             ?? TryGetString(delta, "arguments_delta")
             ?? TryGetString(delta, "arguments");
-        if (string.IsNullOrEmpty(argumentsDelta))
+        if (argumentsDelta is null)
         {
             throw Protocol("Gemini SSE arguments delta must contain argument text.", eventType, "$.delta.partial_arguments");
         }
 
+        if (argumentsDelta.Length == 0) return;
         content.Arguments = null;
         content.ArgumentsJsonBuilder ??= new StringBuilder();
         content.ArgumentsJsonBuilder.Append(argumentsDelta);
@@ -571,9 +598,6 @@ internal sealed class GeminiSseEventReducer
         }
     }
 
-    private static bool IsEmptyObject(JsonNode? node)
-        => node is JsonObject jsonObject && jsonObject.Count == 0;
-
     private static string? TryGetString(JsonObject jsonObject, string propertyName)
     {
         try
@@ -675,6 +699,8 @@ internal sealed class GeminiSseEventReducer
         public JsonObject? Payload { get; set; }
 
         public string? Signature { get; set; }
+
+        public bool Completed { get; set; }
 
         public bool FunctionCallEmitted { get; set; }
 

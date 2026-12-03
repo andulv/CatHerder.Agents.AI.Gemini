@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 071-01 - Reproduce and characterize streaming defects"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:44:23+00:00
+updated: 2026-12-03T18:46:18+00:00
 ---
 ## Required Context
 
@@ -38,6 +38,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 Baseline regression fixtures cover whitespace and one-byte UTF-8 chunks, initial arguments followed by fragments, replacement snapshots, repeated stop, conflicting call IDs, ordered response/replay, single-use enumeration and synthetic truncation text. Google streaming guide confirms that arguments arrive as JSON string deltas and step.stop completes the step: https://ai.google.dev/gemini-api/docs/streaming. Run baseline CI before the fix.
 
 ## Executor Verification
+
+Baseline CI [47177212763](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47177212763), commit b51ef65: build passed, all 149 existing tests passed, all 10 new regression cases failed as expected. Reproduced every suspected defect in the new fixture set, including duplicate and changed call IDs. No live API calls. This is the intentional red baseline; subsequent tasks must restore green CI.
 
 ## Reviewer Verification
 

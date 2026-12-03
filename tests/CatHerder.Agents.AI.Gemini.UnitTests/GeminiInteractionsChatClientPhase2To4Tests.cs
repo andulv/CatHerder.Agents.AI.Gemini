@@ -1524,7 +1524,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
     }
 
     [Fact]
-    public async Task GetStreamingResponseAsync_IncompleteStatus_EmitsTruncationWarning()
+    public async Task GetStreamingResponseAsync_IncompleteStatus_PreservesTextAndLengthFinishReason()
     {
         var handler = new StreamingRequestHandler(
             CreateSseResponse(CreateSsePayload(
@@ -1581,7 +1581,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
         var updates = await CollectUpdatesAsync(client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")]));
 
         var textContents = AllContents(updates).OfType<TextContent>().Select(c => c.Text).ToList();
-        Assert.Contains(textContents, t => t!.Contains("truncated", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Her er", string.Concat(textContents));
         Assert.Contains(updates, u => u.FinishReason == ChatFinishReason.Length);
     }
 

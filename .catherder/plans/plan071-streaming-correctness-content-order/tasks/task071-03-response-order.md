@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 071-03 - Preserve ordered content and finish semantics"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T18:46:18+00:00
 ---
 ## Required Context
 

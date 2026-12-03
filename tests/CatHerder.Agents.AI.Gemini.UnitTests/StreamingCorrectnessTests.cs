@@ -27,7 +27,7 @@ public sealed class StreamingCorrectnessTests
     }
 
     [Fact]
-    public async Task CallWaitsForStopAndUsesFinalArguments()
+    public void CallWaitsForStopAndUsesFinalArguments()
     {
         var reducer = new GeminiSseEventReducer(null);
         Assert.Empty(Reduce(reducer, "step.start", """{"index":0,"step":{"type":"function_call","id":"c1","name":"lookup","arguments":{"value":"initial"}}}"""));
