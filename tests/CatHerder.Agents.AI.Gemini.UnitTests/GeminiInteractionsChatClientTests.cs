@@ -727,6 +727,118 @@ public sealed class GeminiInteractionsChatClientTests
         Assert.NotNull(GetFunctionNameMap(session)?["k9323oby"]);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, """{"error":{"code":503,"status":"UNAVAILABLE"}}""")]
+    [InlineData(HttpStatusCode.OK, """{"status":"completed","steps":{}}""")]
+    public async Task AgentResultRetryRetainsNameUntilSuccessfulRequest(HttpStatusCode status, string body)
+    {
+        var handler = new SequentialHandler(
+            (status, body, "application/json"),
+            (HttpStatusCode.OK, DefaultOkResponseJson, "application/json"));
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var agent = client.AsAIAgent();
+        var session = await agent.CreateSessionAsync();
+        session.StateBag.SetValue(FunctionNamesByCallIdTestKey,
+            new Dictionary<string, string> { ["pending"] = "lookup", ["other"] = "keep" });
+
+        var messages = new ChatMessage[]
+        {
+            new(ChatRole.Tool, [new FunctionResultContent("pending", "tool result")]),
+        };
+
+        await Assert.ThrowsAnyAsync<Exception>(() => agent.RunAsync(messages, session));
+        Assert.Equal("lookup", GetFunctionNameMap(session)?["pending"]);
+        Assert.Equal(1, handler.RequestCount);
+        Assert.Contains("lookup", handler.LastRequestBody);
+
+        var response = await agent.RunAsync(messages, session);
+        Assert.Equal("ok", response.Text);
+        Assert.Equal(2, handler.RequestCount);
+        Assert.Contains("lookup", handler.LastRequestBody);
+        var map = Assert.IsType<Dictionary<string, string>>(GetFunctionNameMap(session));
+        Assert.False(map.ContainsKey("pending"));
+        Assert.Equal("keep", map["other"]);
+    }
+
+    private const string PartialSse = """
+        event: interaction.created
+        data: {"interaction":{"id":"interaction-2","status":"in_progress"}}
+
+        event: step.delta
+        data: {"index":0,"delta":{"type":"text","text":"partial"}}
+
+        """;
+
+    private const string CompletedSse = """
+        event: interaction.completed
+        data: {"interaction":{"id":"interaction-2","status":"completed"}}
+
+        """;
+
+    [Theory]
+    [InlineData("provider-error")]
+    [InlineData("eof")]
+    [InlineData("dispose")]
+    [InlineData("cancel")]
+    public async Task AgentStreamRetainsNamesUntilSuccessfulRetry(string failure)
+    {
+        var first = PartialSse + "\n" + (failure switch
+        {
+            "provider-error" => """
+                event: error
+                data: {"error":{"code":"UNAVAILABLE","message":"temporary failure"}}
+
+                """,
+            "eof" => "",
+            _ => CompletedSse,
+        });
+        var handler = new SequentialHandler(
+            (HttpStatusCode.OK, first, "text/event-stream"),
+            (HttpStatusCode.OK, PartialSse + "\n" + CompletedSse, "text/event-stream"));
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var agent = client.AsAIAgent();
+        var session = await agent.CreateSessionAsync();
+        session.StateBag.SetValue(FunctionNamesByCallIdTestKey,
+            new Dictionary<string, string> { ["pending"] = "lookup", ["other"] = "keep" });
+        var messages = new ChatMessage[]
+        {
+            new(ChatRole.Tool, [new FunctionResultContent("pending", "tool result")]),
+        };
+
+        using var cts = new CancellationTokenSource();
+        await using (var enumerator = agent.RunStreamingAsync(messages, session,
+            cancellationToken: cts.Token).GetAsyncEnumerator())
+        {
+            Assert.True(await enumerator.MoveNextAsync());
+            Assert.Equal("partial", enumerator.Current.Text);
+            if (failure == "provider-error")
+                await Assert.ThrowsAsync<GeminiApiException>(async () => await enumerator.MoveNextAsync());
+            else if (failure == "eof")
+                await Assert.ThrowsAsync<GeminiProtocolException>(async () => await enumerator.MoveNextAsync());
+            else if (failure == "cancel")
+            {
+                cts.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+                {
+                    while (await enumerator.MoveNextAsync()) { }
+                });
+            }
+            // The dispose case deliberately abandons enumeration after the first update.
+        }
+
+        Assert.Equal("lookup", GetFunctionNameMap(session)?["pending"]);
+        Assert.Equal(1, handler.RequestCount);
+
+        await foreach (var _ in agent.RunStreamingAsync(messages, session)) { }
+        Assert.Equal(2, handler.RequestCount);
+        Assert.Contains("lookup", handler.LastRequestBody);
+        var map = Assert.IsType<Dictionary<string, string>>(GetFunctionNameMap(session));
+        Assert.False(map.ContainsKey("pending"));
+        Assert.Equal("keep", map["other"]);
+    }
+
     [Fact]
     public async Task GetResponseAsync_MapsFunctionCallStepToFunctionCallContent()
     {
