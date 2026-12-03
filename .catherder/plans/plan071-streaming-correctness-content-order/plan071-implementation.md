@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 071 - execute streaming correctness and content ordering"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:48:40+00:00
+updated: 2026-12-03T18:50:17+00:00
 ---
 # Plan 071 Implementation — Streaming correctness and content ordering
 
@@ -20,7 +20,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | `implemented` | [Task P071-T01: Reproduce and characterize streaming defects](tasks/task071-01-reproduce.md) |
 | `implemented` | [Task P071-T02: Correct stream text and call finalization](tasks/task071-02-stream-finalization.md) |
 | `implemented` | [Task P071-T03: Preserve ordered content and finish semantics](tasks/task071-03-response-order.md) |
-| `in-progress` | [Task P071-T04: Verify protocol and MAF tool-loop regression](tasks/task071-04-contract-regression.md) |
+| `implemented` | [Task P071-T04: Verify protocol and MAF tool-loop regression](tasks/task071-04-contract-regression.md) |
 
 ## 2. Task Parallelism
 
@@ -28,9 +28,9 @@ None. Establish this as the first implementation baseline. Within this plan, run
 
 ## 3. Acceptance Criteria
 
-- [ ] Lossless ordered text, reasoning, media and tool records in both response paths.
-- [ ] One complete local function call per provider call ID; no premature execution.
-- [ ] Consistent finish reasons and protocol failure behavior without changing model text.
-- [ ] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
-- [ ] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
+- [x] Lossless ordered text, reasoning, media and tool records in both response paths.
+- [x] One complete local function call per provider call ID; no premature execution.
+- [x] Consistent finish reasons and protocol failure behavior without changing model text.
+- [x] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
+- [x] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
 - [ ] Independent review accepts the work before completion.

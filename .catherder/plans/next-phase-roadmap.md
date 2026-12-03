@@ -1,6 +1,6 @@
 # Provider improvement roadmap — Plans 071–080
 
-Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/496c52e25e425b90defa4511fe629f724fac863e). Planning only. Existing Plans 058, 065–068 and 070 remain implemented pending collective review. The ten new plans have all tasks not-started. Source review identified defect candidates; none are claimed as newly reproduced.
+Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/496c52e25e425b90defa4511fe629f724fac863e). Planning only. Existing Plans 058, 065–068 and 070 remain implemented pending collective review. Plan 071 is implemented and verified: 169 offline tests, clean build and independent package install, 11 live tests skipped. See issue #7. Plans 072–080 remain pending implementation. Independent review remains outstanding.
 
 | Plan | Priority | Dependencies | Issue |
 |---|---|---|---|
