@@ -1,9 +1,9 @@
 ---
 type: plan-spec
 description: "Plan 066 - no silent drops: every response part, failure status, stream error and ChatOptions field is mapped or fails visibly; docs match the code; unsupported API features are listed"
-status: draft
+status: ready
 created: 2026-10-04T04:15:00+02:00
-updated: 2026-10-04T04:15:00+02:00
+updated: 2026-12-03T18:31:00+01:00
 ---
 # Plan 066 Spec — No Silent Drops
 
@@ -111,20 +111,20 @@ wrong, and new API features vanish instead of failing loudly. The README now cla
    the turn fails until the adapter learns the type; (b) surface it as a visible
    non-text item (raw JSON in a content item, plus a Warning log) and continue.
    Recommendation: (a). Unknown means the reply may be incomplete, so failing is the honest
-   outcome, and Google announces new types in the changelog. (open)
+   outcome, and Google announces new types in the changelog. (resolved: Throw GeminiProtocolException for unknown output; explicitly omit input echoes and already-submitted function results rather than treating them as model output. Keep named hosted tools only; review additive schemas in tests.)
 2. How should `failed`, `cancelled` and unknown statuses be reported? Recommendation:
    `failed` throws `GeminiApiException` with the error from the interaction. `cancelled`
    throws `OperationCanceledException` if the caller cancelled, otherwise
-   `GeminiApiException`. An unknown terminal status throws. (open)
+   `GeminiApiException`. An unknown terminal status throws. (resolved: Provider failure/cancellation throws GeminiApiException with provider metadata and no invented HTTP failure status. Honor caller cancellation. Unknown terminal statuses throw GeminiProtocolException. Preserve missing non-streaming status compatibility initially; require a successful terminal stream event.)
 3. Should unknown lifecycle-only SSE events (no output) keep being tolerated, logged at
    Warning level? Recommendation: yes, for event names without `step` / `content` payloads;
-   all others follow question 1. This answers plan060 question 1. (open)
+   all others follow question 1. This answers plan060 question 1. (resolved: Warn for unknown lifecycle-only events without output-bearing payload; reject unknown output events. Handle documented in_progress/requires_action lifecycle events; live verification remains gated.)
 4. Citations (`annotations`): a separate plan, or part of this one? Recommendation: a
    separate plan. MEAI has `CitationAnnotation` on `TextContent`, so the mapping is small,
-   but showing sources in CatHerder needs parent work. (open)
+   but showing sources in CatHerder needs parent work. (resolved: Separate citations plan.)
 5. Should `AllowMultipleToolCalls = false` be mapped or rejected? The Interactions API has
    no direct switch. Recommendation: throw `NotSupportedException` when it is `false`.
-   (open)
+   (resolved: Reject false because there is no equivalent direct switch. True/null preserve provider defaults.)
 6. Data retention: the client never sends `store`, so Google keeps every interaction, and
    the client never deletes them. This is in scope only as documentation in this plan.
-   Should a parent-repo decision be raised? (open)
+   Should a parent-repo decision be raised? (resolved: Document provider storage/continuation behavior and refer retention policy to the host; no parent changes.)
