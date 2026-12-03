@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 073-01 - Audit pinned MEAI and MAF extension points"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T18:51:40+00:00
 ---
 ## Required Context
 
@@ -34,6 +34,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 # Execution
 
 ## Executor Notes
+
+Pinned MEAI FunctionInvokingChatClient.CreateResponseMessages is protected virtual. Its default constructs FunctionResultContent with only CallId, Result and Exception; it does not preserve the name unless the invoked tool returns a matching FunctionResultContent. When ConversationId is set, subsequent input may omit assistant call history. Therefore use a narrow subclass overriding CreateResponseMessages to stamp name metadata; keep MAF bridge for standard MAF and approval-specific paths. No global call cache. Source: https://github.com/dotnet/extensions/blob/v10.11.1/src/Libraries/Microsoft.Extensions.AI/ChatCompletion/FunctionInvokingChatClient.cs. Verify pinned actual package in CI.
 
 ## Executor Verification
 
