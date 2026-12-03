@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 074-01 - Define latency metrics and offline streaming benchmark"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:09:05+00:00
+updated: 2026-12-03T19:17:06+00:00
 ---
 ## Required Context
 
@@ -38,6 +38,10 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 Plan 071/073/072 verified. Use actual Interactions and official Google.GenAI adapters, a sequential benchmark harness, synthetic delayed chunked HTTP and optional bounded live tests. Separate consumer update metrics from transport-internal metrics (only Interactions exposes them). No measured live speedup claim.
 
 ## Executor Verification
+
+CI run [47182707347](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47182707347), code `08006c8`: 210/210 unit tests passed; 0 build warnings/errors; 12 credential-gated live tests skipped; 18 synthetic benchmark samples passed; independent package install passed. No live requests.
+
+See [latency evidence and host handoff](../data/latency-evidence.md).
 
 ## Reviewer Verification
 

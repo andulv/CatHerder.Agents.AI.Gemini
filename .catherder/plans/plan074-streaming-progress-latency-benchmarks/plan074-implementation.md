@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 074 - execute streaming progress and latency benchmarks"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:12:16+00:00
+updated: 2026-12-03T19:17:06+00:00
 ---
 # Plan 074 Implementation — Streaming progress and latency benchmarks
 
@@ -17,10 +17,10 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `in-progress` | [Task P074-T01: Define latency metrics and offline streaming benchmark](tasks/task074-01-baseline.md) |
-| `in-progress` | [Task P074-T02: Expose structured progress events](tasks/task074-02-progress.md) |
-| `in-progress` | [Task P074-T03: Compare native transports and report measurements](tasks/task074-03-comparisons.md) |
-| `not-started` | [Task P074-T04: Specify responsive host integration](tasks/task074-04-host-handoff.md) |
+| `implemented` | [Task P074-T01: Define latency metrics and offline streaming benchmark](tasks/task074-01-baseline.md) |
+| `implemented` | [Task P074-T02: Expose structured progress events](tasks/task074-02-progress.md) |
+| `implemented` | [Task P074-T03: Compare native transports and report measurements](tasks/task074-03-comparisons.md) |
+| `implemented` | [Task P074-T04: Specify responsive host integration](tasks/task074-04-host-handoff.md) |
 
 ## 2. Task Parallelism
 
@@ -28,9 +28,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 ## 3. Acceptance Criteria
 
-- [ ] Measured latency breakdown for Interactions and official GenerateContent.
-- [ ] Optional structured progress for accepted requests, reasoning, hosted tool activity and complete local calls.
-- [ ] Evidence-based recommendations for host-side early invocation and rendering.
-- [ ] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
-- [ ] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
+- [x] Measured latency breakdown for Interactions and official GenerateContent.
+- [x] Optional structured progress for accepted requests, reasoning, hosted tool activity and complete local calls.
+- [x] Evidence-based recommendations for host-side early invocation and rendering.
+- [x] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
+- [x] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
 - [ ] Independent review accepts the work before completion.

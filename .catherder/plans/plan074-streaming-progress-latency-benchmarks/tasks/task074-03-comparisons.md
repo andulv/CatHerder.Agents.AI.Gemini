@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 074-03 - Compare native transports and report measurements"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:12:16+00:00
+updated: 2026-12-03T19:17:06+00:00
 ---
 ## Required Context
 
@@ -38,6 +38,10 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 Added a sequential benchmark console with actual Interactions and official SDK adapters, synthetic text/tool/media scenarios, 15ms header delay and 12ms per-frame delays with small reads. Same prompt/tools, alternating adapter order, JSONL samples/median/range and bounded opt-in live mode. Report missing provider-internal metrics as null; synthetic event counts differ so do not interpret timings as provider comparison. CI runs three repetitions and uploads JSONL.
 
 ## Executor Verification
+
+CI run [47182707347](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47182707347), code `08006c8`: 210/210 unit tests passed; 0 build warnings/errors; 12 credential-gated live tests skipped; 18 synthetic benchmark samples passed; independent package install passed. No live requests.
+
+See [latency evidence and host handoff](../data/latency-evidence.md).
 
 ## Reviewer Verification
 

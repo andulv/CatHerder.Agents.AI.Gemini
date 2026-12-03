@@ -361,6 +361,21 @@ automatically retry. Raw HTTP error bodies are available on the exception,
 not written into default adapter logs. Do not enable sensitive telemetry
 content in production without explicit host policy.
 
+### Streaming progress and latency
+
+Set `GeminiInteractionsChatClientOptions.ProgressWriter` to a bounded
+`ChannelWriter<GeminiInteractionProgress>`. Alternatively set the transient
+per-request `ChatOptions.AdditionalProperties[GeminiInteractionProgress.WriterKey]`.
+Drain the channel concurrently. Use AllowSynchronousContinuations=false and a
+drop policy. Progress is best-effort, separate from model content, and contains
+no prompt, argument or result bodies. The caller owns channel completion.
+Use actual complete function-call content for tool invocation, not progress.
+
+Run `dotnet run --project benchmarks/GeminiLatencyBenchmarks -- --help` for the
+offline comparison and explicit credential-gated live mode. Synthetic results
+are fixture baselines, not live throughput measurements. See
+[latency evidence and host handoff](.catherder/plans/plan074-streaming-progress-latency-benchmarks/data/latency-evidence.md).
+
 ## Build, package and compatibility
 
 Standalone builds target .NET 11 and pin Microsoft.Agents.AI 1.28.0 and
@@ -390,7 +405,7 @@ The following limits apply to the Interactions client unless stated otherwise.
 - Vertex AI auth is not implemented in Interactions. The supplemental SDK chat adapter can wrap a caller-configured Vertex client; live Vertex compatibility is unverified.
 - Public low-level request/response DTOs are intentionally internal.
 - Interactions uses provider-stored conversation IDs. This client does not expose
-  explicit store/retention control, interaction deletion, resumption or cancellation
+  interaction deletion, resumption or cancellation
   operations; cancelling a local request does not guarantee server cancellation.
 - File search, MCP and Computer Use tools, remote agents and background interactions
   are not supported. The supported hosted-tool set is Google Search, code execution,
