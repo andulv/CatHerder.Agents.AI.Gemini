@@ -17,6 +17,19 @@ public sealed class GeminiApiException : HttpRequestException
         string? providerStatus,
         string? responseBody,
         Exception? innerException = null)
+        : this(message, (HttpStatusCode?)statusCode, providerCode, providerStatus, responseBody, innerException)
+    {
+    }
+
+    // An interaction may fail inside an HTTP 200 response or established stream.
+    // Do not present an invented HTTP error code to retry policies.
+    internal GeminiApiException(
+        string message,
+        HttpStatusCode? statusCode,
+        string? providerCode,
+        string? providerStatus,
+        string? responseBody,
+        Exception? innerException = null)
         : base(message, innerException, statusCode)
     {
         ProviderCode = providerCode;

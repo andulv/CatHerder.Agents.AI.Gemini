@@ -1074,7 +1074,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
     }
 
     [Fact]
-    public async Task ErrorContent_StreamingStatusError_MapsProviderCodeAndDetails()
+    public async Task StreamingStatusError_ThrowsProviderException()
     {
         var handler = new StreamingRequestHandler(
             CreateSseResponse(CreateSsePayload(
@@ -1094,12 +1094,13 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
         using var httpClient = CreateHttpClient(handler);
         using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
 
-        var updates = await CollectUpdatesAsync(client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")]));
-
-        var error = Assert.Single(AllContents(updates).OfType<ErrorContent>());
+        var error = await Assert.ThrowsAsync<GeminiApiException>(async () =>
+            await CollectUpdatesAsync(client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")])));
         Assert.Equal("Quota exceeded.", error.Message);
-        Assert.Equal("RESOURCE_EXHAUSTED", error.ErrorCode);
-        Assert.Contains("RESOURCE_EXHAUSTED", error.Details?.ToString());
+        Assert.Equal("RESOURCE_EXHAUSTED", error.ProviderCode);
+        Assert.Equal("RESOURCE_EXHAUSTED", error.ProviderStatus);
+        Assert.Contains("RESOURCE_EXHAUSTED", error.ResponseBody);
+        Assert.Null(error.StatusCode);
     }
 
     [Fact]
@@ -1299,7 +1300,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
     }
 
     [Fact]
-    public async Task GetStreamingResponseAsync_StandaloneErrorEvent_EmitsErrorContent()
+    public async Task GetStreamingResponseAsync_StandaloneErrorEvent_Throws()
     {
         var handler = new StreamingRequestHandler(
             CreateSseResponse(CreateSsePayload(
@@ -1327,11 +1328,87 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
         using var httpClient = CreateHttpClient(handler);
         using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3.5-flash");
 
-        var updates = await CollectUpdatesAsync(client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")]));
-
-        var error = Assert.Single(AllContents(updates).OfType<ErrorContent>());
+        var error = await Assert.ThrowsAsync<GeminiApiException>(async () =>
+            await CollectUpdatesAsync(client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")])));
         Assert.Equal("High demand, try again later.", error.Message);
-        Assert.Equal("api_error", error.ErrorCode);
+        Assert.Equal("api_error", error.ProviderCode);
+        Assert.Null(error.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("failed")]
+    [InlineData("cancelled")]
+    [InlineData("error")]
+    public async Task NonStreamingFailureStatusThrowsEvenWithHttp200(string status)
+    {
+        var handler = new JsonRecordingHandler(
+            responseJson: JsonSerializer.Serialize(new { status, id = "failure", error = new { code = 503, message = "Provider failed" } }));
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var error = await Assert.ThrowsAsync<GeminiApiException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")]));
+        Assert.Equal("503", error.ProviderCode);
+        Assert.Equal(status, error.ProviderStatus);
+        Assert.Null(error.StatusCode);
+    }
+
+    [Fact]
+    public async Task NonStreamingUnknownTerminalStatusThrows()
+    {
+        var handler = new JsonRecordingHandler(responseJson: """{"status":"unexpected","steps":[]}""");
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var error = await Assert.ThrowsAsync<GeminiProtocolException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")]));
+        Assert.Equal("$.status", error.JsonPath);
+    }
+
+    [Theory]
+    [InlineData("interaction.completed", """{"interaction":{"status":"failed","error":{"code":503,"message":"failed"}}}""")]
+    [InlineData("interaction.cancelled", """{"interaction":{"status":"cancelled","error":{"code":503,"message":"failed"}}}""")]
+    [InlineData("error", """{"error":{"code":503,"message":"failed"}}""")]
+    public async Task EstablishedStreamFailurePreservesAlreadyYieldedText(string eventType, string payload)
+    {
+        var handler = new StreamingRequestHandler(CreateSseResponse(CreateSsePayload(
+            BuildEvent("step.delta", """{"index":0,"delta":{"type":"text","text":"partial"}}"""),
+            BuildEvent(eventType, payload))));
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        await using var enumerator = client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")]).GetAsyncEnumerator();
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.Equal("partial", enumerator.Current.Text);
+        var error = await Assert.ThrowsAsync<GeminiApiException>(async () => await enumerator.MoveNextAsync());
+        Assert.Equal("503", error.ProviderCode);
+        Assert.Null(error.StatusCode);
+    }
+
+    [Fact]
+    public async Task StreamWithoutTerminalEventFails()
+    {
+        var handler = new StreamingRequestHandler(CreateSseResponse(CreateSsePayload(
+            BuildEvent("step.delta", """{"index":0,"delta":{"type":"text","text":"partial"}}"""),
+            BuildEvent("done", "[DONE]"))));
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        await using var enumerator = client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")]).GetAsyncEnumerator();
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.Equal("partial", enumerator.Current.Text);
+        await Assert.ThrowsAsync<GeminiProtocolException>(async () => await enumerator.MoveNextAsync());
+    }
+
+    [Fact]
+    public async Task RequiresActionEventCompletesStream()
+    {
+        var handler = new StreamingRequestHandler(CreateSseResponse(CreateSsePayload(
+            BuildEvent("interaction.in_progress", """{"interaction":{"id":"i","status":"in_progress"}}"""),
+            BuildEvent("step.start", """{"index":0,"step":{"type":"function_call","id":"c","name":"lookup","arguments":{}}}"""),
+            BuildEvent("step.stop", """{"index":0}"""),
+            BuildEvent("interaction.requires_action", """{"interaction":{"id":"i","status":"requires_action"}}"""))));
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var updates = await CollectUpdatesAsync(client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hi")]));
+        Assert.Contains(updates, update => update.FinishReason == ChatFinishReason.ToolCalls);
+        Assert.Equal("lookup", Assert.Single(AllContents(updates).OfType<FunctionCallContent>()).Name);
     }
 
     [Fact]

@@ -16,6 +16,8 @@ internal sealed class GeminiSseEventReducer
     private string? _conversationId;
     private string? _modelId;
 
+    public bool TerminalReceived { get; private set; }
+
     public GeminiSseEventReducer(ILogger? logger)
     {
         _logger = logger;
@@ -28,11 +30,12 @@ internal sealed class GeminiSseEventReducer
         switch (eventType)
         {
             case "interaction.created":
+            case "interaction.in_progress":
                 CaptureInteractionMetadata(RequireObject(RequirePayload(payload, eventType), "interaction", eventType, "$.interaction"));
                 break;
 
             case "interaction.status_update":
-                HandleStatusUpdate(payload, updates);
+                HandleStatusUpdate(payload);
                 break;
 
             case "step.start":
@@ -48,12 +51,19 @@ internal sealed class GeminiSseEventReducer
                 break;
 
             case "interaction.completed":
-                HandleInteractionCompleted(payload, updates);
+            case "interaction.requires_action":
+                HandleInteractionCompleted(payload, updates, eventType);
                 break;
 
+            case "interaction.failed":
+            case "interaction.cancelled":
+            case "interaction.canceled":
+                throw GeminiInteractionsChatClient.CreateInteractionFailure(
+                    RequirePayload(payload, eventType)["interaction"] as JsonObject ?? payload!,
+                    eventType["interaction.".Length..]);
+
             case "error":
-                HandleErrorEvent(payload, updates);
-                break;
+                throw GeminiInteractionsChatClient.CreateInteractionFailure(RequirePayload(payload, eventType), "error");
 
             case "done":
                 break;
@@ -84,44 +94,16 @@ internal sealed class GeminiSseEventReducer
 
     }
 
-    private void HandleStatusUpdate(JsonObject? payload, List<ChatResponseUpdate> updates)
+    private void HandleStatusUpdate(JsonObject? payload)
     {
         payload = RequirePayload(payload, "interaction.status_update");
         var status = RequireString(payload, "status", "interaction.status_update", "$.status");
-        if (!string.Equals(status, "error", StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        var error = payload?["error"] as JsonObject ?? payload;
-        var message = OptionalString(error, "message", "interaction.status_update", "$.error.message") ?? "Gemini streaming error.";
-        var code = OptionalString(error, "code", "interaction.status_update", "$.error.code")
-            ?? OptionalString(error, "status", "interaction.status_update", "$.error.status");
-        _logger?.LogWarning("Gemini streaming error status received: {Message}", message);
-        updates.Add(CreateContentsUpdate([
-            new ErrorContent(message)
-            {
-                ErrorCode = code,
-                Details = error?.ToJsonString(),
-            },
-        ]));
-    }
-
-    private void HandleErrorEvent(JsonObject? payload, List<ChatResponseUpdate> updates)
-    {
-        payload = RequirePayload(payload, "error");
-        var error = payload["error"] as JsonObject ?? payload;
-        var message = OptionalString(error, "message", "error", "$.error.message") ?? "Gemini streaming error.";
-        var code = OptionalString(error, "code", "error", "$.error.code")
-            ?? OptionalString(error, "status", "error", "$.error.status");
-        _logger?.LogWarning("Gemini streaming error event received: {Message}", message);
-        updates.Add(CreateContentsUpdate([
-            new ErrorContent(message)
-            {
-                ErrorCode = code,
-                Details = error?.ToJsonString(),
-            },
-        ]));
+        if (payload["error"] is not null || status.ToLowerInvariant() is "error" or "failed" or "cancelled" or "canceled")
+            throw GeminiInteractionsChatClient.CreateInteractionFailure(payload, status);
+        if (status.ToLowerInvariant() is "created" or "in_progress" or "pending" or "queued") return;
+        if (GeminiInteractionsChatClient.MapFinishReason(status) is null)
+            throw Protocol($"Unknown Gemini interaction status '{status}'.", "interaction.status_update", "$.status");
+        // The terminal event carries the final usage and flushes in-flight steps.
     }
 
     private void HandleStepStart(JsonObject? payload, List<ChatResponseUpdate> updates)
@@ -293,10 +275,13 @@ internal sealed class GeminiSseEventReducer
         }
     }
 
-    private void HandleInteractionCompleted(JsonObject? payload, List<ChatResponseUpdate> updates)
+    private void HandleInteractionCompleted(JsonObject? payload, List<ChatResponseUpdate> updates, string eventType)
     {
-        payload = RequirePayload(payload, "interaction.completed");
-        var interaction = RequireObject(payload, "interaction", "interaction.completed", "$.interaction");
+        payload = RequirePayload(payload, eventType);
+        var interaction = RequireObject(payload, "interaction", eventType, "$.interaction");
+        GeminiInteractionsChatClient.ValidateTerminalStatus(interaction,
+            nameof(GeminiInteractionsChatClient.GetStreamingResponseAsync), eventType: eventType);
+        if (TerminalReceived) return;
         CaptureInteractionMetadata(interaction);
 
         foreach (var content in _contentByIndex.Values)
@@ -307,7 +292,7 @@ internal sealed class GeminiSseEventReducer
         }
 
         var usage = GeminiUsageMapper.Map(interaction["usage"]);
-        var status = OptionalString(interaction, "status", "interaction.completed", "$.interaction.status");
+        var status = OptionalString(interaction, "status", eventType, "$.interaction.status");
         var finishReason = GeminiInteractionsChatClient.MapFinishReason(status);
 
         if (string.Equals(status, "incomplete", StringComparison.OrdinalIgnoreCase))
@@ -323,6 +308,7 @@ internal sealed class GeminiSseEventReducer
         var update = CreateContentsUpdate(contents);
         update.FinishReason = finishReason;
         updates.Add(update);
+        TerminalReceived = true;
     }
 
     private InFlightContent GetOrCreateContent(int index, string type)

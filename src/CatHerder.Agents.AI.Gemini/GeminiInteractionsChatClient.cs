@@ -132,6 +132,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 innerException: ex);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        ValidateTerminalStatus(interaction, nameof(GetResponseAsync), allowMissing: true);
         var chatResponse = MapInteractionToChatResponse(interaction, _logger);
 
         // The request completed and its results were accepted: their call ids can never be
@@ -259,6 +261,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
                 if (line.Length == 0)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData))
                     {
                         yield return update;
@@ -289,9 +292,18 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 _logger?.LogDebug("Ignoring unrecognized Gemini SSE line: {Line}", line);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData))
             {
                 yield return update;
+            }
+
+            if (!reducer.TerminalReceived)
+            {
+                throw new GeminiProtocolException(
+                    "Gemini SSE stream ended before a terminal interaction event.",
+                    operationName: nameof(GetStreamingResponseAsync),
+                    jsonPath: "$.interaction.status");
             }
         }
     }
@@ -1495,6 +1507,34 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             JsonValue value when value.TryGetValue<long>(out var asLong) => asLong.ToString(),
             _ => node.ToJsonString(),
         };
+    }
+
+    internal static GeminiApiException CreateInteractionFailure(JsonObject payload, string? status)
+    {
+        var error = payload["error"] as JsonObject ?? payload;
+        var message = TryGetString(error["message"]) ?? $"Gemini interaction failed ({status ?? "error"}).";
+        var code = TryGetString(error["code"]);
+        var providerStatus = TryGetString(error["status"]) ?? status;
+        return new GeminiApiException(message, (System.Net.HttpStatusCode?)null, code,
+            providerStatus, payload.ToJsonString());
+    }
+
+    internal static void ValidateTerminalStatus(JsonObject interaction, string operationName,
+        bool allowMissing = false, string? eventType = null)
+    {
+        var status = interaction["status"] is JsonValue value && value.TryGetValue<string>(out var text)
+            ? text : null;
+        if (interaction["error"] is not null || status?.ToLowerInvariant() is "error" or "failed" or "cancelled" or "canceled")
+            throw CreateInteractionFailure(interaction, status);
+
+        if (status is null && allowMissing && interaction["status"] is null) return;
+        if (MapFinishReason(status) is not null) return;
+
+        throw new GeminiProtocolException(
+            $"Gemini interaction has an unknown or non-terminal status '{status ?? "(missing)"}'.",
+            operationName: operationName, sseEventType: eventType,
+            jsonPath: eventType is null ? "$.status" : "$.interaction.status",
+            responseId: TryGetString(interaction["id"]), modelId: TryGetString(interaction["model"]));
     }
 
     internal static ChatFinishReason? MapFinishReason(string? status)
