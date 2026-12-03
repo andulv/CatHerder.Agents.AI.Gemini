@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CatHerder.Agents.AI.Gemini;
 using Microsoft.Extensions.AI;
@@ -82,6 +83,99 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
         var functionResultPayload = Assert.IsType<JsonObject>(Assert.Single(input));
 
         Assert.Equal("get_weather", functionResultPayload["name"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("function_name")]
+    [InlineData("functionName")]
+    public async Task Resolves_PersistedFunctionResult_WithoutTranscriptOrSession(string key)
+    {
+        var original = new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call-persisted", "tool-result")
+        {
+            AdditionalProperties = new AdditionalPropertiesDictionary { [key] = "get_weather" },
+        }]);
+        var json = JsonSerializer.Serialize(original, AIJsonUtilities.DefaultOptions);
+        var restored = JsonSerializer.Deserialize<ChatMessage>(json, AIJsonUtilities.DefaultOptions)!;
+        var result = Assert.IsType<FunctionResultContent>(Assert.Single(restored.Contents));
+        Assert.IsType<JsonElement>(result.AdditionalProperties![key]);
+
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+
+        await client.GetResponseAsync([restored], new ChatOptions { ConversationId = "interaction-123" });
+
+        var payload = ParseCapturedPayload(handler);
+        var part = Assert.IsType<JsonObject>(Assert.Single(Assert.IsType<JsonArray>(payload["input"])));
+        Assert.Equal("get_weather", part["name"]!.GetValue<string>());
+        Assert.Equal("call-persisted", part["call_id"]!.GetValue<string>());
+        Assert.Equal("interaction-123", payload["previous_interaction_id"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Resolves_JsonNodeName_AndSkipsInvalidEarlierAliases()
+    {
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var result = new FunctionResultContent("call-node", "tool-result")
+        {
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                ["name"] = JsonSerializer.SerializeToElement(42),
+                ["function_name"] = JsonValue.Create("   "),
+                ["functionName"] = JsonValue.Create("get_weather"),
+            },
+        };
+
+        await client.GetResponseAsync([new ChatMessage(ChatRole.Tool, [result])],
+            new ChatOptions { ConversationId = "interaction-123" });
+
+        var part = Assert.IsType<JsonObject>(Assert.Single(Assert.IsType<JsonArray>(ParseCapturedPayload(handler)["input"])));
+        Assert.Equal("get_weather", part["name"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Rejects_InvalidNameMetadata()
+    {
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var result = new FunctionResultContent("call-invalid", "tool-result")
+        {
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                ["name"] = JsonSerializer.SerializeToElement(new { name = "get_weather" }),
+                ["function_name"] = JsonValue.Create(true),
+                ["functionName"] = " ",
+            },
+        };
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.Tool, [result])],
+                new ChatOptions { ConversationId = "interaction-123" }));
+        Assert.Contains("call-invalid", error.Message);
+    }
+
+    [Fact]
+    public async Task TranscriptNameTakesPrecedenceOverPersistedMetadata()
+    {
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var result = new FunctionResultContent("call-precedence", "tool-result")
+        {
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                ["name"] = JsonSerializer.SerializeToElement("wrong_name"),
+            },
+        };
+        await client.GetResponseAsync([
+            new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("call-precedence", "get_weather", new Dictionary<string, object?>())]),
+            new ChatMessage(ChatRole.Tool, [result])
+        ], new ChatOptions { ConversationId = "interaction-123" });
+        var input = Assert.IsType<JsonArray>(ParseCapturedPayload(handler)["input"]);
+        Assert.Equal("get_weather", input[1]!["name"]!.GetValue<string>());
     }
 
     [Fact]

@@ -69,6 +69,30 @@ var response = await client.GetResponseAsync(
 Other `AITool` types that are not `AIFunctionDeclaration` throw `NotSupportedException`.
 Built-in tool calls and results are represented as informational `FunctionCallContent` / `FunctionResultContent` values in response content.
 
+## Continued Function Results
+
+Gemini requires a function name on each function result, including when a
+request continues a server-side conversation using `ChatOptions.ConversationId`.
+If the matching function call is not included in the request, set the name on
+the result:
+
+```csharp
+var result = new FunctionResultContent("call-id", "tool result")
+{
+    AdditionalProperties = new AdditionalPropertiesDictionary
+    {
+        ["name"] = "get_weather",
+    },
+};
+```
+
+Persist this metadata with the conversation. String-valued JSON metadata from
+reloaded messages is supported. The aliases `function_name` and
+`functionName` are also accepted. The client first checks the active MAF
+session map, then the request transcript, then result metadata. The session
+map is an optimization, not a requirement. Missing or invalid names throw
+before sending the request.
+
 ## Multimodal Input
 
 User messages can include image, PDF, and audio content as `DataContent` (inline bytes) or

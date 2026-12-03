@@ -639,7 +639,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         {
             foreach (var key in new[] { "name", "function_name", "functionName" })
             {
-                if (additionalProperties.TryGetValue(key, out var value) && value is string stringValue && !string.IsNullOrWhiteSpace(stringValue))
+                if (additionalProperties.TryGetValue(key, out var value) && TryReadFunctionName(value) is { } stringValue)
                 {
                     return stringValue;
                 }
@@ -648,6 +648,18 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         throw new InvalidOperationException(
             $"Cannot serialize function_result for call_id '{functionResult.CallId}' because the function name could not be resolved from AgentSession.StateBag, transcript function_call content, or AdditionalProperties keys 'name', 'function_name', or 'functionName'.");
+    }
+
+    private static string? TryReadFunctionName(object? value)
+    {
+        var name = value switch
+        {
+            string text => text,
+            JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+            JsonValue json when json.TryGetValue<string>(out var text) => text,
+            _ => null,
+        };
+        return string.IsNullOrWhiteSpace(name) ? null : name;
     }
 
     private static bool TryResolveFunctionNameFromSession(string? callId, out string functionName)
