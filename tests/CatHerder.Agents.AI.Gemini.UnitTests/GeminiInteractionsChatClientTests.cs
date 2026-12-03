@@ -316,9 +316,9 @@ public sealed class GeminiInteractionsChatClientTests
 
         var ex = await Assert.ThrowsAsync<NotSupportedException>(async () =>
             await client.GetResponseAsync(
-                [new ChatMessage(ChatRole.User, [new TextContent("Watch this video."), new DataContent(new byte[] { 1, 2, 3 }, "video/mp4")])]));
+                [new ChatMessage(ChatRole.User, [new TextContent("Watch this video."), new DataContent(new byte[] { 1, 2, 3 }, "video/unsupported")])]));
 
-        Assert.Contains("video/mp4", ex.Message);
+        Assert.Contains("video/unsupported", ex.Message);
         Assert.Equal(0, handler.RequestCount);
     }
 
@@ -332,11 +332,11 @@ public sealed class GeminiInteractionsChatClientTests
 
         var ex = await Assert.ThrowsAsync<NotSupportedException>(() => client.GetResponseAsync(
         [
-            new ChatMessage(ChatRole.Assistant, [new TextContent("Here is a clip."), new DataContent(new byte[] { 1, 2, 3 }, "video/mp4")]),
+            new ChatMessage(ChatRole.Assistant, [new TextContent("Here is a clip."), new DataContent(new byte[] { 1, 2, 3 }, "video/unsupported")]),
             new ChatMessage(ChatRole.User, "Tell me more."),
         ]));
 
-        Assert.Contains("video/mp4", ex.Message);
+        Assert.Contains("video/unsupported", ex.Message);
         Assert.Equal(0, handler.RequestCount);
     }
 
@@ -359,7 +359,7 @@ public sealed class GeminiInteractionsChatClientTests
     }
 
     [Fact]
-    public async Task GetResponseAsync_Throws_WhenUserTurnHasHostedFile()
+    public async Task GetResponseAsync_Throws_WhenUserTurnHasForeignHostedFile()
     {
         var handler = new RecordingHandler();
         using var httpClient = CreateHttpClient(handler);
@@ -415,10 +415,10 @@ public sealed class GeminiInteractionsChatClientTests
         [
             new ChatMessage(ChatRole.User, "Fetch the clip."),
             new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("call-1", "read_file", new Dictionary<string, object?>())]),
-            new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call-1", new DataContent(new byte[] { 1, 2, 3 }, "video/mp4"))]),
+            new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call-1", new DataContent(new byte[] { 1, 2, 3 }, "video/unsupported"))]),
         ]));
 
-        Assert.Contains("video/mp4", ex.Message);
+        Assert.Contains("video/unsupported", ex.Message);
         Assert.Equal(0, handler.RequestCount);
     }
 

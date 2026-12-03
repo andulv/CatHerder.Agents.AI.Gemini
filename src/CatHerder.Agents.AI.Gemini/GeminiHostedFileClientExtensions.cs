@@ -5,7 +5,7 @@ using Microsoft.Extensions.AI;
 namespace CatHerder.Agents.AI.Gemini;
 
 /// <summary>
-/// Supplemental Google Developer API hosted-file adapters. These do not enable hosted-file input in Interactions.
+/// Supplemental Google Developer API hosted-file adapters. Use the returned Google Files resource name and MIME type as hosted-file user input in Interactions.
 /// </summary>
 [Experimental("MEAI001")]
 public static class GeminiHostedFileClientExtensions

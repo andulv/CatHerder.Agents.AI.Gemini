@@ -388,6 +388,23 @@ Usage includes provider totals, 64-bit counts, modality and grounding breakdowns
 in AdditionalCounts (the pinned MEAI modality properties are experimental). Do not sum these
 breakdowns into provider totals. Live acceptance is unverified.
 
+### Hosted files and video input
+
+Use the official hosted-file adapter to upload a file, wait for the Google
+Files API to report it ready, then send the returned HostedFileContent in a user
+message. Valid Google `files/{id}` names and MIME types map to canonical Developer
+API references, also after serialization. The caller owns the file, its project
+and expiry (standard uploads expire after 48 hours), and explicit deletion.
+Chat never uploads, downloads or deletes a referenced file automatically.
+
+Inline and URI video use documented video MIME types. Set
+`content.AdditionalProperties[GeminiMediaOptions.ResolutionKey]` to low, medium,
+high or ultra_high for image, document or video input; document resolution is
+applicable to page-image processing. Model, MIME, size and duration constraints
+remain provider-enforced. Hosted references and video function-result content
+are not supported in tool results; send a separately authorized user input.
+Live upload/use/delete is credential-gated and unverified.
+
 ## Build, package and compatibility
 
 Standalone builds target .NET 11 and pin Microsoft.Agents.AI 1.28.0 and
@@ -422,7 +439,7 @@ The following limits apply to the Interactions client unless stated otherwise.
 - File search, MCP and Computer Use tools, remote agents and background interactions
   are not supported. The supported hosted-tool set is Google Search, code execution,
   URL context and Google Maps.
-- Hosted-file input references and video input are unsupported. Audio/video model
+- Audio/video model
   output and non-text response-format negotiation are unsupported. Image output is
   mapped when received, but image generation configuration is not exposed.
 - Arbitrary provider-specific ChatOptions extensions and raw

@@ -461,7 +461,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             }
 
             var content = MapTurnContent(turn, turns);
-            if (content.FirstOrDefault(item => item.Type is not ("text" or "image" or "document" or "audio")) is { } unsupported)
+            if (content.FirstOrDefault(item => item.Type is not ("text" or "image" or "document" or "audio" or "video")) is { } unsupported)
             {
                 throw new NotSupportedException($"Gemini Interactions cannot send '{unsupported.Type}' content in a {turn.Role} message.");
             }
@@ -507,7 +507,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 continue;
             }
 
-            if (item.Type is not ("text" or "image" or "document" or "audio"))
+            if (item.Type is not ("text" or "image" or "document" or "audio" or "video"))
             {
                 throw new NotSupportedException($"Gemini Interactions cannot send '{item.Type}' content in an assistant message.");
             }
@@ -610,15 +610,26 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                     content.Add(MapAudioContent(uriContent));
                     break;
 
+                case DataContent video when GeminiMediaOptions.IsVideoMime(video.MediaType):
+                    content.Add(MapVideoContent(video));
+                    break;
+
+                case UriContent video when GeminiMediaOptions.IsVideoMime(video.MediaType):
+                    content.Add(MapVideoContent(video));
+                    break;
+
                 case DataContent dataContent:
                     throw UnsupportedMediaType(dataContent.MediaType);
 
                 case UriContent uriContent:
                     throw UnsupportedMediaType(uriContent.MediaType);
 
-                case HostedFileContent hostedFile:
-                    throw new NotSupportedException(
-                        $"Gemini Interactions cannot send hosted file '{hostedFile.FileId}': provider file references are not supported, send the file inline.");
+                case HostedFileContent hostedFile when message.Role == ChatRole.User:
+                    content.Add(GeminiHostedFileMapper.Map(hostedFile));
+                    break;
+
+                case HostedFileContent:
+                    throw new NotSupportedException("Hosted-file references are supported in user input only.");
 
                 case FunctionCallContent functionCall:
                     // Deliberately not recorded in the call-id→name map: any result whose
@@ -952,6 +963,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     {
         Type = "image",
         MimeType = image.MediaType,
+        Resolution = GeminiMediaOptions.Resolution(image, "image"),
         Data = Convert.ToBase64String(image.Data.ToArray()),
     };
 
@@ -959,6 +971,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     {
         Type = "image",
         MimeType = image.MediaType,
+        Resolution = GeminiMediaOptions.Resolution(image, "image"),
         Uri = image.Uri.ToString(),
     };
 
@@ -966,6 +979,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     {
         Type = "document",
         MimeType = document.MediaType,
+        Resolution = GeminiMediaOptions.Resolution(document, "document"),
         Data = Convert.ToBase64String(document.Data.ToArray()),
     };
 
@@ -973,6 +987,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     {
         Type = "document",
         MimeType = document.MediaType,
+        Resolution = GeminiMediaOptions.Resolution(document, "document"),
         Uri = document.Uri.ToString(),
     };
 
@@ -980,6 +995,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     {
         Type = "audio",
         MimeType = audio.MediaType,
+        Resolution = GeminiMediaOptions.Resolution(audio, "audio"),
         Data = Convert.ToBase64String(audio.Data.ToArray()),
     };
 
@@ -987,11 +1003,28 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     {
         Type = "audio",
         MimeType = audio.MediaType,
+        Resolution = GeminiMediaOptions.Resolution(audio, "audio"),
         Uri = audio.Uri.ToString(),
     };
 
+    private static GeminiInteractionContent MapVideoContent(DataContent video) => new()
+    {
+        Type = "video",
+        MimeType = video.MediaType,
+        Resolution = GeminiMediaOptions.Resolution(video, "video"),
+        Data = Convert.ToBase64String(video.Data.Span),
+    };
+
+    private static GeminiInteractionContent MapVideoContent(UriContent video) => new()
+    {
+        Type = "video",
+        MimeType = video.MediaType,
+        Resolution = GeminiMediaOptions.Resolution(video, "video"),
+        Uri = video.Uri.ToString(),
+    };
+
     private static NotSupportedException UnsupportedMediaType(string? mediaType) =>
-        new($"Gemini Interactions does not support media type '{mediaType}' in messages. Supported media types are image/*, audio/*, and application/pdf.");
+        new($"Gemini Interactions does not support media type '{mediaType}' in messages. Supported media types are image/*, audio/*, application/pdf, and documented video types.");
 
     private static GeminiInteractionGenerationConfig? MapChatOptionsToGenerationConfig(ChatOptions? options,
         GeminiInteractionsRequestOptions providerOptions)

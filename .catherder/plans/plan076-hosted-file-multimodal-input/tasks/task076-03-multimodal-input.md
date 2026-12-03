@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 076-03 - Extend video and media-resolution input"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T19:26:02+00:00
 ---
 ## Required Context
 

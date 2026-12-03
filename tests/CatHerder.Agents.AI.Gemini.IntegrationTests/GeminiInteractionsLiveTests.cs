@@ -45,6 +45,33 @@ public sealed class GeminiInteractionsLiveTests
     }
 
     [LiveGeminiFact]
+    [System.Diagnostics.CodeAnalysis.Experimental("MEAI001")]
+    public async Task HostedImage_CanBeReusedAndDeleted()
+    {
+        var config = LiveGeminiConfiguration.Current;
+        using var files = GeminiHostedFileClientExtensions.CreateGeminiHostedFileClient(config.ApiKey);
+        using var chat = config.CreateChatClient();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        using var png = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR3sAAAAASUVORK5CYII="));
+        var uploaded = await files.UploadAsync(png, "image/png", "synthetic-probe.png", cancellationToken: timeout.Token);
+        try
+        {
+            for (var i = 0; i < 2; i++)
+            {
+                var result = await chat.GetResponseAsync([new ChatMessage(ChatRole.User,
+                    [new TextContent("Describe this image briefly."), uploaded])],
+                    new ChatOptions { MaxOutputTokens = 64 }, timeout.Token);
+                Assert.False(string.IsNullOrWhiteSpace(result.Text));
+            }
+        }
+        finally
+        {
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await files.DeleteAsync(uploaded.FileId, cancellationToken: cleanup.Token);
+        }
+    }
+
+    [LiveGeminiFact]
     public async Task StatelessConversation_RetainsOriginalSteps()
     {
         using var client = LiveGeminiConfiguration.Current.CreateChatClient(new()

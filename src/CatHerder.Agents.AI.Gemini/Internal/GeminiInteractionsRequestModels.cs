@@ -61,6 +61,8 @@ internal sealed record GeminiInteractionContent
     public string? Data { get; init; }
 
     public string? Uri { get; init; }
+
+    public string? Resolution { get; init; }
 }
 
 internal sealed record GeminiInteractionGenerationConfig

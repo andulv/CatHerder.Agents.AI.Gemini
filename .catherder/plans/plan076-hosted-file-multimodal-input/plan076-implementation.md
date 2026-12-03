@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 076 - execute hosted-file integration and multimodal input"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T19:26:02+00:00
 ---
 # Plan 076 Implementation — Hosted-file integration and multimodal input
 
@@ -17,10 +17,10 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `not-started` | [Task P076-T01: Verify Files-to-Interactions reference contract](tasks/task076-01-file-contract.md) |
-| `not-started` | [Task P076-T02: Map hosted-file references](tasks/task076-02-hosted-input.md) |
-| `not-started` | [Task P076-T03: Extend video and media-resolution input](tasks/task076-03-multimodal-input.md) |
-| `not-started` | [Task P076-T04: Test reusable upload/reference workflow](tasks/task076-04-file-lifecycle.md) |
+| `in-progress` | [Task P076-T01: Verify Files-to-Interactions reference contract](tasks/task076-01-file-contract.md) |
+| `in-progress` | [Task P076-T02: Map hosted-file references](tasks/task076-02-hosted-input.md) |
+| `in-progress` | [Task P076-T03: Extend video and media-resolution input](tasks/task076-03-multimodal-input.md) |
+| `in-progress` | [Task P076-T04: Test reusable upload/reference workflow](tasks/task076-04-file-lifecycle.md) |
 
 ## 2. Task Parallelism
 

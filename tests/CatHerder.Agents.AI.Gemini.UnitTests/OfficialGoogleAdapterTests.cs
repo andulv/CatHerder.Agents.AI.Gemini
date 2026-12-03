@@ -100,6 +100,43 @@ public sealed class OfficialGoogleAdapterTests
         Assert.True(endpoint.Deleted);
     }
 
+    [Fact]
+    [Experimental("MEAI001")]
+    public async Task UploadedFileCanBeReusedInInteractionsAfterSerialization()
+    {
+        var endpoint = new Endpoint("image/png");
+        using var http = new HttpClient(endpoint) { BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/") };
+        using var sdk = CreateSdk(http);
+        using var files = sdk.AsGeminiHostedFileClient();
+        using var bytes = new MemoryStream(new byte[4096]);
+        var uploaded = await files.UploadAsync(bytes, "image/png", "probe.png");
+        try
+        {
+            var restored = System.Text.Json.JsonSerializer.Deserialize<AIContent>(
+                System.Text.Json.JsonSerializer.Serialize<AIContent>(uploaded, AIJsonUtilities.DefaultOptions),
+                AIJsonUtilities.DefaultOptions)!;
+            using var chat = http.AsGeminiInteractionsChatClient("gemini-probe");
+            foreach (var file in new[] { uploaded, restored })
+            {
+                var result = await chat.GetResponseAsync([new ChatMessage(ChatRole.User,
+                    [new TextContent("probe"), file])]);
+                Assert.Equal("ok", result.Text);
+                var wire = JsonNode.Parse(endpoint.LastRequestBody!)!;
+                var part = wire["input"]![1]!;
+                Assert.Equal("https://generativelanguage.googleapis.com/v1beta/files/probe", part["uri"]!.GetValue<string>());
+                Assert.Equal("image/png", part["mime_type"]!.GetValue<string>());
+                Assert.Null(part["data"]);
+                Assert.True(endpoint.LastRequestBody!.Length < 4096);
+                Assert.False(endpoint.Deleted);
+            }
+        }
+        finally
+        {
+            Assert.True(await files.DeleteAsync(uploaded.FileId));
+        }
+        Assert.True(endpoint.Deleted);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -134,9 +171,9 @@ public sealed class OfficialGoogleAdapterTests
         => new(vertexAI: false, apiKey: "not-a-real-key",
             clientOptions: new ClientOptions { HttpClientFactory = () => http });
 
-    private sealed class Endpoint : HttpMessageHandler
+    private sealed class Endpoint(string mime = "text/plain") : HttpMessageHandler
     {
-        private const string FileJson = """{"name":"files/probe","mimeType":"text/plain","displayName":"probe.txt","sizeBytes":"3","state":"ACTIVE"}""";
+        private string FileJson => """{"name":"files/probe","mimeType":"MEDIA","displayName":"probe.txt","sizeBytes":"3","state":"ACTIVE","uri":"https://generativelanguage.googleapis.com/v1beta/files/probe"}""".Replace("MEDIA", mime);
         public bool Disposed { get; private set; }
         public bool Deleted { get; private set; }
         public string? UploadedText { get; private set; }
@@ -148,6 +185,9 @@ public sealed class OfficialGoogleAdapterTests
             var path = request.RequestUri!.AbsolutePath;
             LastPath = path;
             LastRequestBody = request.Content is null ? null : await request.Content.ReadAsStringAsync(ct);
+            if (path.EndsWith("/interactions", StringComparison.Ordinal))
+                return Json("""{"id":"i","status":"completed","steps":[{"type":"model_output","content":[{"type":"text","text":"ok"}]}]}""");
+
             if (path.EndsWith(":generateContent", StringComparison.Ordinal))
                 return Json("""{"candidates":[{"index":0,"finishReason":"STOP","content":{"role":"model","parts":[{"text":"ok"}]}}]}""");
 
