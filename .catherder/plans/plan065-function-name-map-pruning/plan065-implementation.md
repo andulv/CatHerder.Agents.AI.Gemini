@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 065 - keep the call-ID-to-name map small: record only response/stream calls, prune after the carrying request completed, document the live-API name requirement"
 status: active
 created: 2026-10-03T18:50:52+02:00
-updated: 2026-10-03T19:20:10+02:00
+updated: 2026-12-03T18:55:00+01:00
 ---
 # Plan 065 Implementation — Function-Name Map Pruning
 
@@ -37,6 +37,8 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | `implemented` | [Task P065-T03: unit tests for recording + pruning rules](tasks/task065-03-unit-tests.md) |
 | `implemented` | [Task P065-T04: gated live test (name is required) + full validation](tasks/task065-04-live-test-and-validation.md) |
 
+| `in-progress` | [Task P065-T05: verify retry and established stream lifecycle](tasks/task065-05-retry-stream-lifecycle.md) |
+
 ## 2. Task Parallelism
 
 All tasks touch `GeminiInteractionsChatClient.cs` and build on each other: run them
@@ -52,9 +54,9 @@ behavior; T04 needs everything in place.
   (`function_result.name` required in practice, observed 400 text, prune-only-after-success).
 - [x] After a non-streaming `GetResponseAsync` succeeds (response mapped), the entries for
   the results carried by that request are removed from the map.
-- [x] After a streaming call delivers all updates, the entries for the carried results are
+- [ ] After a streaming call delivers all updates, the entries for the carried results are
   removed; a failed or partially consumed stream keeps them.
-- [x] A failed non-streaming request keeps its entries; a subsequent retry succeeds.
+- [ ] A failed non-streaming request keeps its entries; a subsequent retry succeeds.
 - [x] Unit tests added for: request-carried calls not recorded; non-stream success prunes;
   non-stream failure keeps + retry succeeds; stream completion prunes; stream failure keeps.
 - [x] Existing unit tests pass unchanged in their assertions.
