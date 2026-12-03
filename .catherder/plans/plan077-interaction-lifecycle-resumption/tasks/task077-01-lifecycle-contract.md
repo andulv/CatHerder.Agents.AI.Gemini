@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 077-01 - Verify lifecycle API contract"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:33:22+00:00
+updated: 2026-12-03T19:36:17+00:00
 ---
 ## Required Context
 
@@ -36,6 +36,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 ## Executor Notes
 
 ## Executor Verification
+
+CI [47186546366](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47186546366), implementation 00507229: 257/257 unit tests passed, 0 build warnings/errors, synthetic benchmark and independent package install passed. All 13 credential-gated live tests skipped. Scripted tests verify explicit operations, error details, invalid IDs, snapshot states, bounded local wait, disposal ownership, cursor encoding, disconnect/reconnect deduplication and rejection of cursorless data. Raw recovery never invokes tools. ID-less control events may repeat; caller commits processed cursors and uses authoritative snapshot usage. Live lifecycle and resumption not verified; foreground recovery, managed agents and continuation-token submission remain no-go.
 
 ## Reviewer Verification
 

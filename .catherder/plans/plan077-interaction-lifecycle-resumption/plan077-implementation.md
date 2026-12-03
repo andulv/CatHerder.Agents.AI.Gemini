@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 077 - execute interaction lifecycle, cancellation and resumption"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:33:22+00:00
+updated: 2026-12-03T19:36:17+00:00
 ---
 # Plan 077 Implementation — Interaction lifecycle, cancellation and resumption
 
@@ -17,10 +17,10 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `in-progress` | [Task P077-T01: Verify lifecycle API contract](tasks/task077-01-lifecycle-contract.md) |
-| `in-progress` | [Task P077-T02: Implement interaction lifecycle operations](tasks/task077-02-lifecycle-client.md) |
-| `in-progress` | [Task P077-T03: Implement supported background and resumption paths](tasks/task077-03-background-resume.md) |
-| `in-progress` | [Task P077-T04: Document recovery and verify lifecycle](tasks/task077-04-lifecycle-handoff.md) |
+| `implemented` | [Task P077-T01: Verify lifecycle API contract](tasks/task077-01-lifecycle-contract.md) |
+| `implemented` | [Task P077-T02: Implement interaction lifecycle operations](tasks/task077-02-lifecycle-client.md) |
+| `implemented` | [Task P077-T03: Implement supported background and resumption paths](tasks/task077-03-background-resume.md) |
+| `implemented` | [Task P077-T04: Document recovery and verify lifecycle](tasks/task077-04-lifecycle-handoff.md) |
 
 ## 2. Task Parallelism
 
@@ -28,9 +28,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 ## 3. Acceptance Criteria
 
-- [ ] Small separate lifecycle interface for supported get/cancel/delete operations.
-- [ ] Explicit background execution and polling/resumption where supported by the pinned API.
-- [ ] Safe recovery without duplicate inference or local tool invocation.
-- [ ] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
-- [ ] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
+- [x] Small separate lifecycle interface for supported get/cancel/delete operations.
+- [x] Explicit background execution and polling/resumption where supported by the pinned API.
+- [x] Safe recovery without duplicate inference or local tool invocation.
+- [x] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
+- [x] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
 - [ ] Independent review accepts the work before completion.
