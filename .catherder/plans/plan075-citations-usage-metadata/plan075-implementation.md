@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 075 - execute citations, annotations and complete usage metadata"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:52+00:00
+updated: 2026-12-03T19:23:09+00:00
 ---
 # Plan 075 Implementation — Citations, annotations and complete usage metadata
 
@@ -17,10 +17,10 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `in-progress` | [Task P075-T01: Inspect annotation and usage contracts](tasks/task075-01-annotation-contract.md) |
-| `in-progress` | [Task P075-T02: Map citations and grounding metadata](tasks/task075-02-annotations.md) |
-| `in-progress` | [Task P075-T03: Extend usage accounting](tasks/task075-03-usage.md) |
-| `in-progress` | [Task P075-T04: Verify attribution and accounting](tasks/task075-04-metadata-validation.md) |
+| `implemented` | [Task P075-T01: Inspect annotation and usage contracts](tasks/task075-01-annotation-contract.md) |
+| `implemented` | [Task P075-T02: Map citations and grounding metadata](tasks/task075-02-annotations.md) |
+| `implemented` | [Task P075-T03: Extend usage accounting](tasks/task075-03-usage.md) |
+| `implemented` | [Task P075-T04: Verify attribution and accounting](tasks/task075-04-metadata-validation.md) |
 
 ## 2. Task Parallelism
 
@@ -28,9 +28,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 ## 3. Acceptance Criteria
 
-- [ ] Correct MEAI citation/annotation mapping linked to generated text.
-- [ ] Streaming/non-streaming attribution parity and durable grounding metadata.
-- [ ] Accurate aggregate, cached, thought, tool-use and supported modality/grounding counts.
-- [ ] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
-- [ ] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
+- [x] Correct MEAI citation/annotation mapping linked to generated text.
+- [x] Streaming/non-streaming attribution parity and durable grounding metadata.
+- [x] Accurate aggregate, cached, thought, tool-use and supported modality/grounding counts.
+- [x] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
+- [x] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
 - [ ] Independent review accepts the work before completion.

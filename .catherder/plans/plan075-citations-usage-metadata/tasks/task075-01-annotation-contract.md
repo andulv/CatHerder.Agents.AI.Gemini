@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 075-01 - Inspect annotation and usage contracts"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:52+00:00
+updated: 2026-12-03T19:23:09+00:00
 ---
 ## Required Context
 
@@ -36,6 +36,10 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 ## Executor Notes
 
 ## Executor Verification
+
+CI [47184096814](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47184096814), code b828ea3: 216/216 unit tests, zero build warnings/errors, 18 synthetic benchmarks, independent package installation passed; 12 credential-gated live tests skipped. The first compile revealed experimental MEAI modality counters; stable AdditionalCounts is used instead. Late citations require explicit restoration after MEAI aggregation. Ambiguous offsets remain raw metadata. No live attribution/billing comparison.
+
+See [contract evidence](../data/contract-evidence.md).
 
 ## Reviewer Verification
 
