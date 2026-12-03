@@ -21,8 +21,8 @@ var scenarioIndex = Array.IndexOf(args, "--scenario");
 var scenario = scenarioIndex < 0 ? "all" : args[scenarioIndex + 1];
 if (scenario is not ("all" or "text" or "tool" or "media")) throw new ArgumentException("Unknown scenario.");
 var scenarios = scenario == "all" ? new[] { "text", "tool", "media" } : [scenario];
-var key = live ? Environment.GetEnvironmentVariable("GOOGLE_API_KEY") : "not-a-real-key";
-var model = live ? Environment.GetEnvironmentVariable("GEMINI_INTERACTIONS_MODEL") : "gemini-probe";
+var key = live ? System.Environment.GetEnvironmentVariable("GOOGLE_API_KEY") : "not-a-real-key";
+var model = live ? System.Environment.GetEnvironmentVariable("GEMINI_INTERACTIONS_MODEL") : "gemini-probe";
 if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(model))
     throw new InvalidOperationException("Live benchmark requires GOOGLE_API_KEY and GEMINI_INTERACTIONS_MODEL.");
 var results = new List<Sample>();
