@@ -294,7 +294,7 @@ var options = new ChatOptions
             new GeminiInteractionsRequestOptions
             {
                 ServiceTier = "priority",
-                ImageOutput = new() { MimeType = "image/png", AspectRatio = "16:9", ImageSize = "1K" },
+                // For a separate image-model request, set ImageOutput instead.
             },
     },
 };
@@ -302,8 +302,9 @@ var options = new ChatOptions
 
 Select these options independently and only for compatible models. Omit the tier
 to retain the provider default; no paid upgrade or fallback is automatic.
-For ordinary image generation use an image-capable model and omit the tier unless
-the model supports it. Set IncludeText to true for mixed text and image output.
+For ordinary image generation use an image-capable model with
+`ImageOutput = new() { MimeType = "image/png", AspectRatio = "16:9", ImageSize = "1K" }`.
+Omit the tier unless the image model supports it. Set IncludeText to true for mixed text and image output.
 Use normal image input for editing. Read generated images as MEAI DataContent.
 Image output is incompatible with structured JSON output. Settings have offline
 wire coverage; live model and streaming-image acceptance require validation.
@@ -472,7 +473,8 @@ the client never resubmits the inference. Events without IDs may repeat as contr
 events; do not use them as checkpoints or sum cumulative usage. Use GetAsync for
 authoritative final state and usage. Call snapshot.ToChatResponse() on a completed
 snapshot to reuse the normal MEAI response mapper without another request. Treat
-any historical tool records as observations, not new execution instructions. Raw deltas are not executable function calls.
+any historical hosted-tool records as observations, not new execution instructions.
+Conversion rejects snapshots with local function calls; inspect RawRepresentation instead. Raw deltas are not executable function calls.
 Data events without durable IDs fail explicitly rather than risk duplicate output.
 This API does not implement managed agents, foreground stream recovery or
 long-decode continuation-token submission. Live background model compatibility

@@ -255,6 +255,36 @@ public sealed class ProviderOptionsTests
         Assert.Throws<GeminiProtocolException>(() => (snapshot with { Id = "other" }).ToChatResponse());
     }
 
+    [Fact]
+    public void CompletedSnapshotCannotExposeHistoricalLocalCalls()
+    {
+        using var doc = JsonDocument.Parse("""
+            {"id":"i","status":"completed","steps":[{"type":"function_call","id":"c","name":"lookup","arguments":{}},{"type":"function_result","call_id":"c","result":"old"},{"type":"model_output","content":[{"type":"text","text":"ok"}]}]}
+            """);
+        var snapshot = new GeminiInteractionSnapshot("i", "completed", "mock", null, doc.RootElement.Clone());
+        Assert.Throws<NotSupportedException>(() => snapshot.ToChatResponse());
+    }
+
+    [Fact]
+    public async Task StructuredJsonAndImageOutputConflictBeforeHttp()
+    {
+        using var endpoint = new Endpoint();
+        using var http = Http(endpoint);
+        using var client = new GeminiInteractionsChatClient(http, "mock");
+        var options = new ChatOptions
+        {
+            ResponseFormat = ChatResponseFormat.Json,
+            AdditionalProperties = new()
+            {
+                [GeminiInteractionsRequestOptions.AdditionalPropertiesKey] =
+                    new GeminiInteractionsRequestOptions { ImageOutput = new() },
+            },
+        };
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.User, "test")], options));
+        Assert.Null(endpoint.Body);
+    }
+
     private static HttpClient Http(HttpMessageHandler handler)
         => new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.invalid/v1beta/") };
 

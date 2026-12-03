@@ -25,7 +25,10 @@ public sealed record GeminiInteractionSnapshot(string Id, string Status, string?
             GeminiReplayMetadata.ReadString(interaction["id"]) != Id ||
             GeminiReplayMetadata.ReadString(interaction["status"]) != Status)
             throw new GeminiProtocolException("Snapshot ID or status does not match its raw interaction.", operationName: nameof(ToChatResponse));
-        return GeminiInteractionsChatClient.MapInteractionToChatResponse(interaction, true, ModelId, null, rememberFunctionNames: false);
+        var response = GeminiInteractionsChatClient.MapInteractionToChatResponse(interaction, true, ModelId, null, rememberFunctionNames: false);
+        if (response.Messages.SelectMany(message => message.Contents).OfType<FunctionCallContent>().Any())
+            throw new NotSupportedException("Completed snapshot conversion does not expose historical local function calls as executable MEAI content. Inspect the raw snapshot instead.");
+        return response;
     }
 }
 

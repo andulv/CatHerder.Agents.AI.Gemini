@@ -17,7 +17,7 @@ Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/
 
 ## Consumer-value-first revision (2026-12-03)
 
-Prioritize review, bounded live validation and parent compatibility before feature expansion. Keep the first implementation batch small: opt-in service tier, existing cache usage guidance, inline image generation/editing settings, and mapping completed stored snapshots to MEAI. No new cache subsystem, automatic recovery, webhook processing or managed-agent orchestration. Measure transport changes before implementation. Keep audio/TTS, Vertex authentication and File Search demand-driven; defer video, typed streaming recovery and decode continuation until a consumer demonstrates a need. See issues #14–16 for revised scope. Parent changes and publication remain separate gates.
+Prioritize review, bounded live validation and parent compatibility before feature expansion. Keep the first implementation batch small: opt-in service tier, existing cache usage guidance, inline image generation/editing settings, and mapping completed stored snapshots to MEAI. No new cache subsystem, automatic recovery, webhook processing or managed-agent orchestration. Measure transport changes before implementation. Keep audio/TTS, Vertex authentication and File Search demand-driven; defer video, typed streaming recovery and decode continuation until a consumer demonstrates a need. See issues #14–16 for revised scope and #18 for the validation gate. Parent changes and publication remain separate gates.
 
 ## Original execution order
 
