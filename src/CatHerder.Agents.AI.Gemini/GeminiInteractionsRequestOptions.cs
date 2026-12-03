@@ -17,6 +17,12 @@ public sealed record GeminiInteractionsRequestOptions
     /// <summary>False selects client-managed history. True explicitly enables provider storage. Null preserves the provider default.</summary>
     public bool? Store { get; init; }
 
+    /// <summary>Optional service tier: standard, priority or flex. Null preserves the default.</summary>
+    public string? ServiceTier { get; init; }
+
+    /// <summary>Opt-in inline image output settings. Null preserves ordinary chat behavior.</summary>
+    public GeminiImageOutputOptions? ImageOutput { get; init; }
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -48,10 +54,16 @@ public sealed record GeminiInteractionsRequestOptions
             }
         }
 
-        return new GeminiInteractionsRequestOptions
+        var resolved = new GeminiInteractionsRequestOptions
         {
             IncludeThinkingSummaries = overrides?.IncludeThinkingSummaries ?? defaults?.IncludeThinkingSummaries,
             Store = overrides?.Store ?? defaults?.Store,
+            ServiceTier = overrides?.ServiceTier ?? defaults?.ServiceTier,
+            ImageOutput = overrides?.ImageOutput ?? defaults?.ImageOutput,
         };
+        if (resolved.ServiceTier is not (null or "standard" or "priority" or "flex"))
+            throw new ArgumentException("Expected service tier standard, priority or flex.", nameof(options));
+        resolved.ImageOutput?.Validate();
+        return resolved;
     }
 }

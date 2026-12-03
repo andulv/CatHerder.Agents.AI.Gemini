@@ -281,6 +281,42 @@ use the typed extension contract instead. Raw provider responses and emitted
 SSE payloads are available through `RawRepresentation`; do not log or persist
 those objects indiscriminately.
 
+### Service tiers and image output
+
+Set optional settings in `GeminiInteractionsRequestOptions`:
+
+```csharp
+var options = new ChatOptions
+{
+    AdditionalProperties = new()
+    {
+        [GeminiInteractionsRequestOptions.AdditionalPropertiesKey] =
+            new GeminiInteractionsRequestOptions
+            {
+                ServiceTier = "priority",
+                ImageOutput = new() { MimeType = "image/png", AspectRatio = "16:9", ImageSize = "1K" },
+            },
+    },
+};
+```
+
+Select these options independently and only for compatible models. Omit the tier
+to retain the provider default; no paid upgrade or fallback is automatic.
+For ordinary image generation use an image-capable model and omit the tier unless
+the model supports it. Set IncludeText to true for mixed text and image output.
+Use normal image input for editing. Read generated images as MEAI DataContent.
+Image output is incompatible with structured JSON output. Settings have offline
+wire coverage; live model and streaming-image acceptance require validation.
+
+### Cache usage
+
+Read `ChatResponse.Usage.CachedInputTokenCount` (also available in aggregated
+streaming responses). This maps the provider's total_cached_tokens field.
+An absent value is unknown, not zero. Do not infer a billing discount from this
+field alone. Keep stable instructions and tool definitions before changing input
+when practical; implicit cache hits are provider-controlled. No explicit cache
+resource management is added.
+
 ### Conversation state
 
 The default continues to use server-managed history and `ConversationId`.
@@ -434,7 +470,9 @@ processing its payload successfully. Preserve checkpoints and processed IDs dura
 if recovery must survive a process restart. Reconnect explicitly after a disconnect;
 the client never resubmits the inference. Events without IDs may repeat as control
 events; do not use them as checkpoints or sum cumulative usage. Use GetAsync for
-authoritative final state and usage. Raw deltas are not executable function calls.
+authoritative final state and usage. Call snapshot.ToChatResponse() on a completed
+snapshot to reuse the normal MEAI response mapper without another request. Treat
+any historical tool records as observations, not new execution instructions. Raw deltas are not executable function calls.
 Data events without durable IDs fail explicitly rather than risk duplicate output.
 This API does not implement managed agents, foreground stream recovery or
 long-decode continuation-token submission. Live background model compatibility
@@ -473,9 +511,8 @@ The following limits apply to the Interactions client unless stated otherwise.
 - File search, MCP and Computer Use tools and remote agents
   are not supported. The supported hosted-tool set is Google Search, code execution,
   URL context and Google Maps.
-- Audio/video model
-  output and non-text response-format negotiation are unsupported. Image output is
-  mapped when received, but image generation configuration is not exposed.
+- Audio/video model output is unsupported. Inline image generation settings are opt-in;
+  live compatibility remains unverified.
 - Arbitrary provider-specific ChatOptions extensions and raw
   representation customization are not forwarded by this raw HTTP client.
 - The client uses the May 2026 steps schema. Unknown output is an explicit protocol
