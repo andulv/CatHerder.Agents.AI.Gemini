@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Map or reject ChatOptions"
-status: in-progress
+status: implemented
 created: 2026-12-03T18:31:00+01:00
-updated: 2026-12-03T18:51:00+01:00
+updated: 2026-12-03T18:52:31+01:00
 ---
 ## Required Context
 
@@ -38,6 +38,8 @@ Current API reference confirms generation_config.seed and generation_config.tool
 
 
 ## Executor Verification
+
+CI 47167222734: 132/132 unit tests, build zero warnings/errors, pack passed. Seven added cases assert the request schema and reject unsupported options before HTTP. Actual provider acceptance of tool_choice/seed remains to be checked with credentials.
 
 ## Reviewer Verification
 
