@@ -15,7 +15,11 @@ Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/
 | [79 — Multimodal generation: images, audio and video](plan079-multimodal-generation/plan079-spec.md) | Medium | 071 ordered mapping, 073 options, 076 input contract, 077 for any asynchronous generation. | [#15](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/15) |
 | [80 — Additional hosted tools and authentication](plan080-additional-hosted-tools-authentication/plan080-spec.md) | Low–medium | 073 configuration/auth boundary, 075 annotations, 076 hosted files and 077 lifecycle where applicable. | [#16](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/16) |
 
-## Execution order
+## Consumer-value-first revision (2026-12-03)
+
+Prioritize review, bounded live validation and parent compatibility before feature expansion. Keep the first implementation batch small: opt-in service tier, existing cache usage guidance, inline image generation/editing settings, and mapping completed stored snapshots to MEAI. No new cache subsystem, automatic recovery, webhook processing or managed-agent orchestration. Measure transport changes before implementation. Keep audio/TTS, Vertex authentication and File Search demand-driven; defer video, typed streaming recovery and decode continuation until a consumer demonstrates a need. See issues #14–16 for revised scope and #18 for the validation gate. Parent changes and publication remain separate gates.
+
+## Original execution order
 
 1. Plan 071 correctness. Start 074 baseline measurement in parallel if practical.
 2. Plan 073 contract/option work and Plan 072 replay/state policy; agree shared contract before implementation. Finish 073 integration and 074 progress instrumentation.

@@ -14,6 +14,22 @@ public sealed record GeminiInteractionSnapshot(string Id, string Status, string?
 {
     /// <summary>True while the server is actively executing this interaction.</summary>
     public bool IsInProgress => Status == "in_progress";
+
+    /// <summary>Maps a completed stored interaction to MEAI without network access or tool execution.</summary>
+    public ChatResponse ToChatResponse()
+    {
+        if (Status != "completed")
+            throw new InvalidOperationException("Only completed interactions can be converted to a chat response.");
+        if (RawRepresentation.ValueKind != JsonValueKind.Object ||
+            JsonNode.Parse(RawRepresentation.GetRawText()) is not JsonObject interaction ||
+            GeminiReplayMetadata.ReadString(interaction["id"]) != Id ||
+            GeminiReplayMetadata.ReadString(interaction["status"]) != Status)
+            throw new GeminiProtocolException("Snapshot ID or status does not match its raw interaction.", operationName: nameof(ToChatResponse));
+        var response = GeminiInteractionsChatClient.MapInteractionToChatResponse(interaction, true, ModelId, null, rememberFunctionNames: false);
+        if (response.Messages.SelectMany(message => message.Contents).OfType<FunctionCallContent>().Any())
+            throw new NotSupportedException("Completed snapshot conversion does not expose historical local function calls as executable MEAI content. Inspect the raw snapshot instead.");
+        return response;
+    }
 }
 
 /// <summary>A raw background stream event. Only non-null EventId values are usable as

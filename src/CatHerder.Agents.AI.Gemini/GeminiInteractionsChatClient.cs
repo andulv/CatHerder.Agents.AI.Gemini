@@ -135,7 +135,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         cancellationToken.ThrowIfCancellationRequested();
         ValidateTerminalStatus(interaction, nameof(GetResponseAsync), allowMissing: true);
-        var chatResponse = MapInteractionToChatResponse(interaction, request, _logger);
+        var chatResponse = MapInteractionToChatResponse(interaction, request.Store, request.Model, _logger);
 
         // The request completed and its results were accepted: their call ids can never be
         // needed again. Pruning only here (after the response was mapped) means a 200 that
@@ -367,7 +367,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 : MapInput(normalized.InputTurns),
             GenerationConfig = MapChatOptionsToGenerationConfig(options, providerOptions),
             Store = providerOptions.Store,
-            ResponseFormat = MapResponseFormat(options?.ResponseFormat),
+            ServiceTier = providerOptions.ServiceTier,
+            ResponseFormat = MapResponseFormat(options?.ResponseFormat, providerOptions.ImageOutput),
             Tools = MapTools(options),
             PreviousInteractionId = options?.ConversationId,
             Stream = stream ? true : null,
@@ -1141,8 +1142,25 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         throw new NotSupportedException($"Gemini Interactions does not support tool mode '{mode.GetType().Name}'.");
     }
 
-    private static GeminiInteractionResponseFormat? MapResponseFormat(ChatResponseFormat? responseFormat)
+    private static object? MapResponseFormat(ChatResponseFormat? responseFormat, GeminiImageOutputOptions? imageOutput)
     {
+        if (imageOutput is not null)
+        {
+            if (responseFormat is not (null or ChatResponseFormatText))
+                throw new ArgumentException("Image output cannot be combined with structured JSON output.", nameof(responseFormat));
+            if (responseFormat is ChatResponseFormatText && !imageOutput.IncludeText)
+                throw new ArgumentException("Image-only output conflicts with an explicit text response format.", nameof(responseFormat));
+            var image = new GeminiInteractionResponseFormat
+            {
+                Type = "image",
+                MimeType = imageOutput.MimeType,
+                AspectRatio = imageOutput.AspectRatio,
+                ImageSize = imageOutput.ImageSize,
+            };
+            return imageOutput.IncludeText
+                ? new GeminiInteractionResponseFormat[] { new() { Type = "text" }, image }
+                : image;
+        }
         return responseFormat switch
         {
             null => null,
@@ -1216,7 +1234,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         return document.RootElement.Clone();
     }
 
-    private static ChatResponse MapInteractionToChatResponse(JsonObject interaction, GeminiInteractionRequest request, ILogger? logger)
+    internal static ChatResponse MapInteractionToChatResponse(JsonObject interaction, bool? store, string? requestModel, ILogger? logger, bool rememberFunctionNames = true)
     {
         var interactionId = interaction["id"]?.GetValue<string>();
         var modelId = interaction["model"]?.GetValue<string>();
@@ -1265,13 +1283,13 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         // Map usage
         chatResponse.Usage = GeminiUsageMapper.Map(interaction["usage"]);
-        if (request.Store == false)
+        if (store == false)
         {
-            assistantMessage.AdditionalProperties = GeminiReplayMetadata.Create(request.Model, steps);
+            assistantMessage.AdditionalProperties = GeminiReplayMetadata.Create(requestModel!, steps);
         }
-        else RememberFunctionNames(contents);
+        else if (rememberFunctionNames) RememberFunctionNames(contents);
 
-        if (request.Store != false && !string.IsNullOrEmpty(interactionId))
+        if (store != false && !string.IsNullOrEmpty(interactionId))
         {
             chatResponse.ConversationId = interactionId;
         }

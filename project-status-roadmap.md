@@ -24,7 +24,7 @@ Last updated: 2026-12-03T19:19:06+01:00
 
 ## Next Development Phase
 
-See [Plans 071–080](.catherder/plans/next-phase-roadmap.md) for priorities, dependencies, implementation tasks and GitHub issue links. These are planned improvements, not implemented features. Preview.2 collective review remains pending. No parent repository changes or publication are authorized by these plans.
+See [Plans 071–080](.catherder/plans/next-phase-roadmap.md) for priorities, dependencies, implementation tasks and GitHub issue links. Plans 071–077 are implemented and verified offline, pending collective review. Plans 078–080 now follow the consumer-value-first revision in the roadmap. Preview.2 collective review remains pending. No parent repository changes or publication are authorized by these plans.
 
 ## Validation
 - Default verification: `dotnet build` and `dotnet test tests/CatHerder.Agents.AI.Gemini.UnitTests`.

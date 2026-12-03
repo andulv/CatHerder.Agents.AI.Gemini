@@ -318,6 +318,35 @@ public sealed class StreamingCorrectnessTests
         Assert.All(results, n => Assert.Equal("lookup", n!["name"]!.GetValue<string>()));
     }
 
+    [Fact]
+    public async Task StreamingUsesOptInTierAndImageResponseFormat()
+    {
+        using var handler = new Endpoint(Sse(
+            ("step.start", """{"index":0,"step":{"type":"model_output"}}"""),
+            ("step.delta", """{"index":0,"delta":{"type":"text","text":"caption"}}"""),
+            ("step.delta", """{"index":0,"delta":{"type":"image","mime_type":"image/png","data":"AQID"}}"""),
+            ("step.stop", """{"index":0}"""), Terminal()), true);
+        using var http = Http(handler);
+        using var client = new GeminiInteractionsChatClient(http, "mock");
+        var options = new ChatOptions { AdditionalProperties = new()
+        {
+            [GeminiInteractionsRequestOptions.AdditionalPropertiesKey] =
+                new GeminiInteractionsRequestOptions
+                {
+                    ServiceTier = "standard",
+                    ImageOutput = new() { IncludeText = true },
+                },
+        } };
+        var updates = new List<ChatResponseUpdate>();
+        await foreach (var update in client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "test")], options))
+            updates.Add(update);
+        var body = JsonNode.Parse(handler.Body!)!;
+        Assert.Equal("standard", body["service_tier"]!.GetValue<string>());
+        Assert.Equal("image", body["response_format"]![1]!["type"]!.GetValue<string>());
+        Assert.Equal("caption", string.Concat(updates.Select(u => u.Text)));
+        Assert.Single(updates.SelectMany(u => u.Contents).OfType<DataContent>());
+    }
+
     private sealed class QueueEndpoint(bool streaming, params string[] responses) : HttpMessageHandler
     {
         private readonly Queue<string> _responses = new(responses);

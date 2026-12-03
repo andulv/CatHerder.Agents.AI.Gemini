@@ -162,6 +162,129 @@ public sealed class ProviderOptionsTests
         Assert.Equal("ok", (await second.GetResponseAsync([new ChatMessage(ChatRole.User, "two")])).Text);
     }
 
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("priority", null, "priority")]
+    [InlineData("priority", "flex", "flex")]
+    [InlineData(null, "standard", "standard")]
+    public async Task ServiceTierDefaultsAndOverrides(string? defaults, string? requested, string? expected)
+    {
+        using var endpoint = new Endpoint();
+        using var http = Http(endpoint);
+        using var client = new GeminiInteractionsChatClient(http, "mock", new()
+        {
+            RequestDefaults = new() { ServiceTier = defaults },
+        });
+        var options = new ChatOptions { AdditionalProperties = new()
+        {
+            [GeminiInteractionsRequestOptions.AdditionalPropertiesKey] =
+                new GeminiInteractionsRequestOptions { ServiceTier = requested },
+        } };
+        options = JsonSerializer.Deserialize<ChatOptions>(
+            JsonSerializer.Serialize(options, AIJsonUtilities.DefaultOptions), AIJsonUtilities.DefaultOptions)!;
+        await client.GetResponseAsync([new ChatMessage(ChatRole.User, "test")], options);
+        var body = JsonNode.Parse(endpoint.Body!)!.AsObject();
+        Assert.Equal(expected, body["service_tier"]?.GetValue<string>());
+        if (expected is null) Assert.False(body.ContainsKey("service_tier"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ImageOutputRequestAndResponse(bool includeText)
+    {
+        using var endpoint = new Endpoint(response:
+            """{"id":"i","status":"completed","steps":[{"type":"model_output","content":[{"type":"image","mime_type":"image/png","data":"AQID"}]}]}""");
+        using var http = Http(endpoint);
+        using var client = new GeminiInteractionsChatClient(http, "mock");
+        var options = new ChatOptions { AdditionalProperties = new()
+        {
+            [GeminiInteractionsRequestOptions.AdditionalPropertiesKey] =
+                new GeminiInteractionsRequestOptions { ImageOutput = new()
+                {
+                    IncludeText = includeText, MimeType = "image/png", AspectRatio = "16:9", ImageSize = "1K",
+                } },
+        } };
+        options = JsonSerializer.Deserialize<ChatOptions>(
+            JsonSerializer.Serialize(options, AIJsonUtilities.DefaultOptions), AIJsonUtilities.DefaultOptions)!;
+        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "test")], options);
+        var format = JsonNode.Parse(endpoint.Body!)!["response_format"]!;
+        if (includeText)
+        {
+            Assert.Equal("text", format[0]!["type"]!.GetValue<string>());
+            format = format[1]!;
+        }
+        Assert.Equal("image", format["type"]!.GetValue<string>());
+        Assert.Equal("image/png", format["mime_type"]!.GetValue<string>());
+        Assert.Equal("16:9", format["aspect_ratio"]!.GetValue<string>());
+        Assert.Equal("1K", format["image_size"]!.GetValue<string>());
+        Assert.Single(response.Messages.SelectMany(m => m.Contents).OfType<DataContent>());
+    }
+
+    [Theory]
+    [InlineData("""{"serviceTier":"invalid"}""")]
+    [InlineData("""{"imageOutput":{"imageSize":"8K"}}""")]
+    [InlineData("""{"imageOutput":{"unknown":true}}""")]
+    public async Task InvalidNewOptionsFailBeforeHttp(string json)
+    {
+        using var endpoint = new Endpoint();
+        using var http = Http(endpoint);
+        using var client = new GeminiInteractionsChatClient(http, "mock");
+        var options = new ChatOptions { AdditionalProperties = new()
+        {
+            [GeminiInteractionsRequestOptions.AdditionalPropertiesKey] = JsonDocument.Parse(json).RootElement.Clone(),
+        } };
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.User, "test")], options));
+        Assert.Null(endpoint.Body);
+    }
+
+    [Fact]
+    public void CompletedSnapshotMapsToStandardResponse()
+    {
+        using var doc = JsonDocument.Parse("""
+            {"id":"i","status":"completed","model":"mock","steps":[{"type":"model_output","content":[{"type":"text","text":"ok"}]}],"usage":{"total_input_tokens":100,"total_cached_tokens":80}}
+            """);
+        var snapshot = new GeminiInteractionSnapshot("i", "completed", "mock", null, doc.RootElement.Clone());
+        var response = snapshot.ToChatResponse();
+        Assert.Equal("ok", response.Text);
+        Assert.Equal("i", response.ResponseId);
+        Assert.Equal("i", response.ConversationId);
+        Assert.Equal(80L, response.Usage!.CachedInputTokenCount);
+        Assert.Throws<InvalidOperationException>(() => (snapshot with { Status = "in_progress" }).ToChatResponse());
+        Assert.Throws<GeminiProtocolException>(() => (snapshot with { Id = "other" }).ToChatResponse());
+    }
+
+    [Fact]
+    public void CompletedSnapshotCannotExposeHistoricalLocalCalls()
+    {
+        using var doc = JsonDocument.Parse("""
+            {"id":"i","status":"completed","steps":[{"type":"function_call","id":"c","name":"lookup","arguments":{}},{"type":"function_result","call_id":"c","result":"old"},{"type":"model_output","content":[{"type":"text","text":"ok"}]}]}
+            """);
+        var snapshot = new GeminiInteractionSnapshot("i", "completed", "mock", null, doc.RootElement.Clone());
+        Assert.Throws<NotSupportedException>(() => snapshot.ToChatResponse());
+    }
+
+    [Fact]
+    public async Task StructuredJsonAndImageOutputConflictBeforeHttp()
+    {
+        using var endpoint = new Endpoint();
+        using var http = Http(endpoint);
+        using var client = new GeminiInteractionsChatClient(http, "mock");
+        var options = new ChatOptions
+        {
+            ResponseFormat = ChatResponseFormat.Json,
+            AdditionalProperties = new()
+            {
+                [GeminiInteractionsRequestOptions.AdditionalPropertiesKey] =
+                    new GeminiInteractionsRequestOptions { ImageOutput = new() },
+            },
+        };
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.User, "test")], options));
+        Assert.Null(endpoint.Body);
+    }
+
     private static HttpClient Http(HttpMessageHandler handler)
         => new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.invalid/v1beta/") };
 

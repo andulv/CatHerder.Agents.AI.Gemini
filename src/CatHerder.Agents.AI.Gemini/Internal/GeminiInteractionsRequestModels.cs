@@ -12,7 +12,9 @@ internal sealed record GeminiInteractionRequest
 
     public GeminiInteractionGenerationConfig? GenerationConfig { get; init; }
 
-    public GeminiInteractionResponseFormat? ResponseFormat { get; init; }
+    public object? ResponseFormat { get; init; }
+
+    public string? ServiceTier { get; init; }
 
     public IReadOnlyList<GeminiInteractionTool>? Tools { get; init; }
 
@@ -107,6 +109,8 @@ internal sealed record GeminiInteractionResponseFormat
     public string? MimeType { get; init; }
 
     public JsonElement? Schema { get; init; }
+    public string? AspectRatio { get; init; }
+    public string? ImageSize { get; init; }
 }
 
 internal sealed record GeminiInteractionTool
