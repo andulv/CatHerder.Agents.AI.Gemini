@@ -63,9 +63,9 @@ public sealed class StreamingProgressTests
         var started = events.FindIndex(e => e.Kind == GeminiInteractionProgressKind.StepStarted && e.StepType == "function_call");
         var completed = events.FindIndex(e => e.Kind == GeminiInteractionProgressKind.FunctionCallCompleted);
         Assert.True(started >= 0 && completed > started);
-        Assert.Single(events.Where(e => e.Kind == GeminiInteractionProgressKind.FunctionCallCompleted));
-        Assert.Single(events.Where(e => e.Kind == GeminiInteractionProgressKind.FirstReasoning));
-        Assert.Single(events.Where(e => e.Kind == GeminiInteractionProgressKind.FirstText));
+        Assert.Single(events, e => e.Kind == GeminiInteractionProgressKind.FunctionCallCompleted);
+        Assert.Single(events, e => e.Kind == GeminiInteractionProgressKind.FirstReasoning);
+        Assert.Single(events, e => e.Kind == GeminiInteractionProgressKind.FirstText);
         Assert.Single(updates.SelectMany(u => u.Contents).OfType<FunctionCallContent>());
         Assert.All(updates, u => Assert.Null(u.AdditionalProperties));
         Assert.Equal("ok", updates.ToChatResponse().Text);
