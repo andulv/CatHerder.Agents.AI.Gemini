@@ -1336,8 +1336,12 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             if (type == "text")
             {
                 var text = GetRequiredString(contentObject, "text", $"{contentPath}.text", interactionId, modelId, allowEmpty: true);
-                if (text.Length > 0)
-                    additionalContents.Add(new TextContent(text));
+                if (text.Length > 0 || contentObject["annotations"] is not null)
+                {
+                    var textContent = new TextContent(text);
+                    GeminiAnnotationMapper.Attach(textContent, contentObject["annotations"]);
+                    additionalContents.Add(textContent);
+                }
 
                 continue;
             }
@@ -1533,7 +1537,11 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             update.RawRepresentation = payload;
             if (replay is null) RememberFunctionNames(update.Contents);
             else if (update.FinishReason is not null)
-                update.AdditionalProperties = replay.Complete();
+                {
+                    update.AdditionalProperties ??= new();
+                    foreach (var property in replay.Complete())
+                        update.AdditionalProperties[property.Key] = property.Value;
+                }
         }
 
         progress?.Frame(eventType!, payload, updates);

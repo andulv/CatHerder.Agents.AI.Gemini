@@ -376,6 +376,18 @@ offline comparison and explicit credential-gated live mode. Synthetic results
 are fixture baselines, not live throughput measurements. See
 [latency evidence and host handoff](.catherder/plans/plan074-streaming-progress-latency-benchmarks/data/latency-evidence.md).
 
+### Citation and usage metadata
+
+Non-streaming text carries MEAI CitationAnnotation objects and raw annotation JSON.
+Streaming retains delayed annotations in the assistant message's durable
+`gemini.interactions.annotations` property. After standard MEAI aggregation,
+call `message.ApplyGeminiAnnotations()` to restore citations to text blocks.
+Ambiguous late ranges remain unbound metadata; invalid UTF-8 boundaries do not
+produce invented spans. The host must preserve original text for restoration.
+Usage includes provider totals, 64-bit counts, modality and grounding breakdowns
+in AdditionalCounts, plus standard MEAI text/audio counters. Do not sum these
+breakdowns into provider totals. Live acceptance is unverified.
+
 ## Build, package and compatibility
 
 Standalone builds target .NET 11 and pin Microsoft.Agents.AI 1.28.0 and
@@ -413,8 +425,7 @@ The following limits apply to the Interactions client unless stated otherwise.
 - Hosted-file input references and video input are unsupported. Audio/video model
   output and non-text response-format negotiation are unsupported. Image output is
   mapped when received, but image generation configuration is not exposed.
-- Citation annotations, per-modality token accounting and grounding-tool usage
-  counts are not mapped. Arbitrary provider-specific ChatOptions extensions and raw
+- Arbitrary provider-specific ChatOptions extensions and raw
   representation customization are not forwarded by this raw HTTP client.
 - The client uses the May 2026 steps schema. Unknown output is an explicit protocol
   error; unknown lifecycle-only events without output are tolerated with a warning.

@@ -62,6 +62,15 @@ internal sealed class GeminiReplayAccumulator(string model)
             case "model_output" when deltaType == "text":
                 AppendText(state.Step, "content", delta);
                 break;
+            case "model_output" when deltaType == "text_annotation_delta":
+                var textBlocks = Array(state.Step, "content").OfType<JsonObject>()
+                    .Where(x => GeminiReplayMetadata.ReadString(x["type"]) == "text").ToArray();
+                if (textBlocks.Length != 1 || delta["annotations"] is not JsonArray annotations)
+                    throw Protocol("Ambiguous stateless text annotation delta.", eventType);
+                var target = Array(textBlocks[0], "annotations");
+                foreach (var annotation in annotations)
+                    target.Add(annotation?.DeepClone());
+                break;
             case "model_output" when deltaType == "image":
                 Array(state.Step, "content").Add(delta.DeepClone());
                 break;
@@ -135,7 +144,7 @@ internal sealed class GeminiReplayAccumulator(string model)
         if (array.Count > 0 && array[^1] is JsonObject previous &&
             GeminiReplayMetadata.ReadString(previous["type"]) == "text")
         {
-            if (previous.Any(p => p.Key is not ("type" or "text")))
+            if (previous.Any(p => p.Key is not ("type" or "text" or "annotations")))
                 throw Protocol("Cannot merge text with provider metadata losslessly.", "step.delta");
             previous["text"] = GeminiReplayMetadata.ReadString(previous["text"]) + text;
         }

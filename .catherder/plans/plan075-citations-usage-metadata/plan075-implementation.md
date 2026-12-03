@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 075 - execute citations, annotations and complete usage metadata"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T19:19:52+00:00
 ---
 # Plan 075 Implementation — Citations, annotations and complete usage metadata
 
@@ -17,10 +17,10 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `not-started` | [Task P075-T01: Inspect annotation and usage contracts](tasks/task075-01-annotation-contract.md) |
-| `not-started` | [Task P075-T02: Map citations and grounding metadata](tasks/task075-02-annotations.md) |
-| `not-started` | [Task P075-T03: Extend usage accounting](tasks/task075-03-usage.md) |
-| `not-started` | [Task P075-T04: Verify attribution and accounting](tasks/task075-04-metadata-validation.md) |
+| `in-progress` | [Task P075-T01: Inspect annotation and usage contracts](tasks/task075-01-annotation-contract.md) |
+| `in-progress` | [Task P075-T02: Map citations and grounding metadata](tasks/task075-02-annotations.md) |
+| `in-progress` | [Task P075-T03: Extend usage accounting](tasks/task075-03-usage.md) |
+| `in-progress` | [Task P075-T04: Verify attribution and accounting](tasks/task075-04-metadata-validation.md) |
 
 ## 2. Task Parallelism
 

@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 075-02 - Map citations and grounding metadata"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T19:19:52+00:00
 ---
 ## Required Context
 

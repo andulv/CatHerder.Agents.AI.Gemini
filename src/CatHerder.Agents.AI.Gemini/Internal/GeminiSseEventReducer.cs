@@ -10,6 +10,7 @@ internal sealed class GeminiSseEventReducer
 {
     private readonly ILogger? _logger;
     private readonly bool _stateless;
+    private readonly GeminiStreamingAnnotations _annotations = new();
     private readonly Dictionary<int, InFlightContent> _contentByIndex = new();
     private readonly HashSet<string> _emittedCallIds = new(StringComparer.Ordinal);
 
@@ -162,7 +163,7 @@ internal sealed class GeminiSseEventReducer
         {
             if (step["content"] is not null and not JsonArray)
                 throw Protocol("Gemini model_output content must be an array.", "step.start", "$.step.content");
-            EmitModelOutputContent(step["content"] as JsonArray, updates);
+            EmitModelOutputContent(index, step["content"] as JsonArray, updates);
         }
         else if (type == "thought")
         {
@@ -200,11 +201,16 @@ internal sealed class GeminiSseEventReducer
                 MergePayload(content, delta);
                 var text = OptionalString(delta, "text", "step.delta", "$.delta.text")
                     ?? throw Protocol("Gemini SSE text delta must contain a string.", "step.delta", "$.delta.text");
+                _annotations.Text(index, text, delta["annotations"]);
                 if (!string.IsNullOrEmpty(text))
                 {
                     updates.Add(CreateTextUpdate(text));
                 }
 
+                break;
+
+            case "text_annotation_delta":
+                _annotations.Late(index, delta["annotations"]);
                 break;
 
             case "arguments":
@@ -269,6 +275,7 @@ internal sealed class GeminiSseEventReducer
                 break;
 
             case "image":
+                _annotations.Break();
                 updates.Add(CreateContentsUpdate([
                     GeminiImageContentMapper.Map(
                         delta,
@@ -347,6 +354,8 @@ internal sealed class GeminiSseEventReducer
             : new List<AIContent> { new UsageContent(usage) };
         var update = CreateContentsUpdate(contents);
         update.FinishReason = finishReason;
+        if (_annotations.Complete() is { } metadata)
+            update.AdditionalProperties = new() { [GeminiAnnotationMapper.Key] = metadata };
         updates.Add(update);
         TerminalReceived = true;
     }
@@ -493,7 +502,7 @@ internal sealed class GeminiSseEventReducer
         content.FunctionResultEmitted = true;
     }
 
-    private void EmitModelOutputContent(JsonArray? contentBlocks, List<ChatResponseUpdate> updates)
+    private void EmitModelOutputContent(int index, JsonArray? contentBlocks, List<ChatResponseUpdate> updates)
     {
         if (contentBlocks is null)
         {
@@ -509,6 +518,7 @@ internal sealed class GeminiSseEventReducer
             {
                 var text = OptionalString(contentBlock, "text", "step.start", "$.step.content[].text")
                     ?? throw Protocol("Gemini text block must contain text.", "step.start", "$.step.content[].text");
+                _annotations.Text(index, text, contentBlock["annotations"], newBlock: true);
                 if (!string.IsNullOrEmpty(text))
                 {
                     updates.Add(CreateTextUpdate(text));
@@ -517,6 +527,7 @@ internal sealed class GeminiSseEventReducer
                 continue;
             }
 
+            _annotations.Break();
             if (type == "thought")
             {
                 EmitThoughtSummary(contentBlock, updates);
@@ -583,7 +594,7 @@ internal sealed class GeminiSseEventReducer
     private ChatResponseUpdate CreateUpdate(ChatResponseUpdate update)
     {
         update.ResponseId = _responseId;
-        update.MessageId = _messageId ??= _responseId ?? (_stateless ? Guid.NewGuid().ToString("N") : null);
+        update.MessageId = _messageId ??= _responseId ?? Guid.NewGuid().ToString("N");
         update.ConversationId = _conversationId;
         update.ModelId = _modelId;
         return update;
