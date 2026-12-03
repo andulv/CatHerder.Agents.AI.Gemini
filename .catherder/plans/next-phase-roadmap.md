@@ -4,16 +4,16 @@ Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/
 
 | Plan | Priority | Dependencies | Issue |
 |---|---|---|---|
-| [71 — Streaming correctness and content ordering](plan071-streaming-correctness-content-order/plan071-spec.md) | Critical | None. Establish this as the first implementation baseline. | To be linked |
-| [72 — Stateful and stateless execution with lossless replay](plan072-stateful-stateless-replay/plan072-spec.md) | High | 071 first; coordinate option and metadata contracts with 073. | To be linked |
-| [73 — MEAI alignment, middleware and provider options](plan073-meai-alignment-provider-options/plan073-spec.md) | High | 071 baseline; coordinate public state policy with 072. T01/T02 may start before 072 implementation. | To be linked |
-| [74 — Streaming progress and latency benchmarks](plan074-streaming-progress-latency-benchmarks/plan074-spec.md) | High | 071 for reliable events; baseline measurements can start immediately. Coordinate 073 telemetry. | To be linked |
-| [75 — Citations, annotations and complete usage metadata](plan075-citations-usage-metadata/plan075-spec.md) | High | 071 ordered content; coordinate durable metadata with 072/073. | To be linked |
-| [76 — Hosted-file integration and multimodal input](plan076-hosted-file-multimodal-input/plan076-spec.md) | High | 070 already implemented; 071 and 073 for mapping/options; coordinate replay with 072. | To be linked |
-| [77 — Interaction lifecycle, cancellation and resumption](plan077-interaction-lifecycle-resumption/plan077-spec.md) | High | 072 state policy, 073 option/error contract and 071 reducer. | To be linked |
-| [78 — Context caching, service tiers and transport optimization](plan078-caching-service-tier-transport/plan078-spec.md) | Medium | 074 baseline and 073 options/transport contract; coordinate 072 state policy and 076 file references. | To be linked |
-| [79 — Multimodal generation: images, audio and video](plan079-multimodal-generation/plan079-spec.md) | Medium | 071 ordered mapping, 073 options, 076 input contract, 077 for any asynchronous generation. | To be linked |
-| [80 — Additional hosted tools and authentication](plan080-additional-hosted-tools-authentication/plan080-spec.md) | Low–medium | 073 configuration/auth boundary, 075 annotations, 076 hosted files and 077 lifecycle where applicable. | To be linked |
+| [71 — Streaming correctness and content ordering](plan071-streaming-correctness-content-order/plan071-spec.md) | Critical | None. Establish this as the first implementation baseline. | [#7](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/7) |
+| [72 — Stateful and stateless execution with lossless replay](plan072-stateful-stateless-replay/plan072-spec.md) | High | 071 first; coordinate option and metadata contracts with 073. | [#8](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/8) |
+| [73 — MEAI alignment, middleware and provider options](plan073-meai-alignment-provider-options/plan073-spec.md) | High | 071 baseline; coordinate public state policy with 072. T01/T02 may start before 072 implementation. | [#9](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/9) |
+| [74 — Streaming progress and latency benchmarks](plan074-streaming-progress-latency-benchmarks/plan074-spec.md) | High | 071 for reliable events; baseline measurements can start immediately. Coordinate 073 telemetry. | [#10](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/10) |
+| [75 — Citations, annotations and complete usage metadata](plan075-citations-usage-metadata/plan075-spec.md) | High | 071 ordered content; coordinate durable metadata with 072/073. | [#11](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/11) |
+| [76 — Hosted-file integration and multimodal input](plan076-hosted-file-multimodal-input/plan076-spec.md) | High | 070 already implemented; 071 and 073 for mapping/options; coordinate replay with 072. | [#12](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/12) |
+| [77 — Interaction lifecycle, cancellation and resumption](plan077-interaction-lifecycle-resumption/plan077-spec.md) | High | 072 state policy, 073 option/error contract and 071 reducer. | [#13](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/13) |
+| [78 — Context caching, service tiers and transport optimization](plan078-caching-service-tier-transport/plan078-spec.md) | Medium | 074 baseline and 073 options/transport contract; coordinate 072 state policy and 076 file references. | [#14](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/14) |
+| [79 — Multimodal generation: images, audio and video](plan079-multimodal-generation/plan079-spec.md) | Medium | 071 ordered mapping, 073 options, 076 input contract, 077 for any asynchronous generation. | [#15](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/15) |
+| [80 — Additional hosted tools and authentication](plan080-additional-hosted-tools-authentication/plan080-spec.md) | Low–medium | 073 configuration/auth boundary, 075 annotations, 076 hosted files and 077 lifecycle where applicable. | [#16](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/16) |
 
 ## Execution order
 
