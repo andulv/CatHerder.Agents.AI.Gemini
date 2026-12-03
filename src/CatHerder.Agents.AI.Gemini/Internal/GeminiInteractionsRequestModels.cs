@@ -76,6 +76,22 @@ internal sealed record GeminiInteractionGenerationConfig
     public string? ThinkingSummaries { get; init; }
 
     public string? ThinkingLevel { get; init; }
+
+    public long? Seed { get; init; }
+
+    public object? ToolChoice { get; init; }
+}
+
+internal sealed record GeminiInteractionToolChoice
+{
+    public required GeminiInteractionAllowedTools AllowedTools { get; init; }
+}
+
+internal sealed record GeminiInteractionAllowedTools
+{
+    public required string Mode { get; init; }
+
+    public required IReadOnlyList<string> Tools { get; init; }
 }
 
 internal sealed record GeminiInteractionResponseFormat

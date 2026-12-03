@@ -941,6 +941,13 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
     private static GeminiInteractionGenerationConfig? MapChatOptionsToGenerationConfig(ChatOptions? options)
     {
+        if (options?.FrequencyPenalty is not null)
+            throw new NotSupportedException("Gemini Interactions does not support FrequencyPenalty.");
+        if (options?.PresencePenalty is not null)
+            throw new NotSupportedException("Gemini Interactions does not support PresencePenalty.");
+        if (options?.AllowMultipleToolCalls == false)
+            throw new NotSupportedException("Gemini Interactions cannot guarantee a single tool call per response.");
+
         IReadOnlyList<string>? stopSequences = null;
         if (options?.StopSequences is { Count: > 0 })
         {
@@ -958,6 +965,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             StopSequences = stopSequences,
             ThinkingSummaries = "auto",
             ThinkingLevel = thinkingLevel,
+            Seed = options?.Seed,
+            ToolChoice = MapToolChoice(options?.ToolMode),
         };
 
         return generationConfig.Temperature is null
@@ -967,6 +976,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             && generationConfig.StopSequences is null
             && generationConfig.ThinkingSummaries is null
             && generationConfig.ThinkingLevel is null
+            && generationConfig.Seed is null
+            && generationConfig.ToolChoice is null
             ? null
             : generationConfig;
     }
@@ -1019,6 +1030,27 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         }
 
         return level;
+    }
+
+    private static object? MapToolChoice(ChatToolMode? mode)
+    {
+        if (mode is null) return null;
+        if (mode == ChatToolMode.Auto) return "auto";
+        if (mode == ChatToolMode.None) return "none";
+        if (mode is RequiredChatToolMode required)
+        {
+            if (required.RequiredFunctionName is null) return "any";
+            return new GeminiInteractionToolChoice
+            {
+                AllowedTools = new GeminiInteractionAllowedTools
+                {
+                    Mode = "any",
+                    Tools = [required.RequiredFunctionName],
+                },
+            };
+        }
+
+        throw new NotSupportedException($"Gemini Interactions does not support tool mode '{mode.GetType().Name}'.");
     }
 
     private static GeminiInteractionResponseFormat? MapResponseFormat(ChatResponseFormat? responseFormat)

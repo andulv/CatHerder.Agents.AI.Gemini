@@ -213,6 +213,67 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
         ], new ChatOptions { ConversationId = "interaction-123" }));
     }
 
+    [Theory]
+    [InlineData("auto")]
+    [InlineData("none")]
+    [InlineData("any")]
+    public async Task MapsToolModeAndSeed(string mode)
+    {
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")], new ChatOptions
+        {
+            Seed = 42,
+            ToolMode = mode switch
+            {
+                "auto" => ChatToolMode.Auto,
+                "none" => ChatToolMode.None,
+                _ => ChatToolMode.RequireAny,
+            },
+            AllowMultipleToolCalls = true,
+        });
+        var config = ParseCapturedPayload(handler)["generation_config"]!;
+        Assert.Equal(42L, config["seed"]!.GetValue<long>());
+        Assert.Equal(mode, config["tool_choice"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task MapsSpecificToolMode()
+    {
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")], new ChatOptions
+        {
+            ToolMode = ChatToolMode.RequireSpecific("lookup"),
+        });
+        var allowed = ParseCapturedPayload(handler)["generation_config"]!["tool_choice"]!["allowed_tools"]!;
+        Assert.Equal("any", allowed["mode"]!.GetValue<string>());
+        Assert.Equal("lookup", Assert.Single(Assert.IsType<JsonArray>(allowed["tools"]))!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("FrequencyPenalty")]
+    [InlineData("PresencePenalty")]
+    [InlineData("AllowMultipleToolCalls")]
+    public async Task RejectsUnsupportedOptionsBeforeHttp(string option)
+    {
+        var handler = new JsonRecordingHandler();
+        using var httpClient = CreateHttpClient(handler);
+        using var client = new GeminiInteractionsChatClient(httpClient, "gemini-3-flash-preview");
+        var options = new ChatOptions();
+        switch (option)
+        {
+            case "FrequencyPenalty": options.FrequencyPenalty = 0; break;
+            case "PresencePenalty": options.PresencePenalty = 0; break;
+            default: options.AllowMultipleToolCalls = false; break;
+        }
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")], options));
+        Assert.Null(handler.LastRequestBody);
+    }
+
     [Fact]
     public async Task GetResponseAsync_UsesTypedRequestPayload_ForToolRoundTripTranscript()
     {
