@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 072-04 - Verify state modes through MEAI and MAF"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T19:05:21+00:00
 ---
 ## Required Context
 
@@ -34,6 +34,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 # Execution
 
 ## Executor Notes
+
+Tests cover explicit storage policy, override precedence, strict streamed original-step assembly, persisted AIJsonUtilities metadata, two branches, standard MEAI invocation and MAF tool loops, input echo omission, model mismatch and ambiguous stream rejection. The current stateless mode supports only verified text/image output, text thought summaries/signatures, local and named hosted tool steps; new annotation/media delta fields may require extension under 075/079. No live calls.
 
 ## Executor Verification
 

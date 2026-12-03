@@ -84,7 +84,7 @@ internal sealed class GeminiReplayAccumulator(string model)
                     GeminiReplayMetadata.ReadString(delta["arguments_delta"]) ??
                     GeminiReplayMetadata.ReadString(delta["partial_arguments"]);
                 if (fragment is null) throw Protocol("Missing stateless argument fragment.", eventType);
-                (state.Arguments ??= new StringBuilder()).Append(fragment);
+                if (fragment.Length > 0) (state.Arguments ??= new StringBuilder()).Append(fragment);
                 break;
             case "function_call" when deltaType == type:
                 foreach (var field in delta)
