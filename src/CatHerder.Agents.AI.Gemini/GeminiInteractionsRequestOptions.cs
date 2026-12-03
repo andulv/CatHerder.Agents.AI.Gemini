@@ -14,6 +14,9 @@ public sealed record GeminiInteractionsRequestOptions
     /// <summary>Whether to request thinking summaries. Null uses the client default.</summary>
     public bool? IncludeThinkingSummaries { get; init; }
 
+    /// <summary>False selects client-managed history. True explicitly enables provider storage. Null preserves the provider default.</summary>
+    public bool? Store { get; init; }
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -48,6 +51,7 @@ public sealed record GeminiInteractionsRequestOptions
         return new GeminiInteractionsRequestOptions
         {
             IncludeThinkingSummaries = overrides?.IncludeThinkingSummaries ?? defaults?.IncludeThinkingSummaries,
+            Store = overrides?.Store ?? defaults?.Store,
         };
     }
 }

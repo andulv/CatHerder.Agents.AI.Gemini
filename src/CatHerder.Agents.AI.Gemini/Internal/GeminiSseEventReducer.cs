@@ -9,6 +9,7 @@ namespace CatHerder.Agents.AI.Gemini;
 internal sealed class GeminiSseEventReducer
 {
     private readonly ILogger? _logger;
+    private readonly bool _stateless;
     private readonly Dictionary<int, InFlightContent> _contentByIndex = new();
     private readonly HashSet<string> _emittedCallIds = new(StringComparer.Ordinal);
 
@@ -19,9 +20,10 @@ internal sealed class GeminiSseEventReducer
 
     public bool TerminalReceived { get; private set; }
 
-    public GeminiSseEventReducer(ILogger? logger)
+    public GeminiSseEventReducer(ILogger? logger, bool stateless = false)
     {
         _logger = logger;
+        _stateless = stateless;
     }
 
     public IReadOnlyList<ChatResponseUpdate> Reduce(string eventType, JsonObject? payload)
@@ -101,7 +103,7 @@ internal sealed class GeminiSseEventReducer
         if (!string.IsNullOrWhiteSpace(interactionId))
         {
             _responseId = interactionId;
-            _conversationId = interactionId;
+            _conversationId = _stateless ? null : interactionId;
             _messageId ??= interactionId;
         }
 
@@ -581,7 +583,7 @@ internal sealed class GeminiSseEventReducer
     private ChatResponseUpdate CreateUpdate(ChatResponseUpdate update)
     {
         update.ResponseId = _responseId;
-        update.MessageId = _messageId ?? _responseId;
+        update.MessageId = _messageId ??= _responseId ?? (_stateless ? Guid.NewGuid().ToString("N") : null);
         update.ConversationId = _conversationId;
         update.ModelId = _modelId;
         return update;

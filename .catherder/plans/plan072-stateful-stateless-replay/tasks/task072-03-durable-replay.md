@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 072-03 - Preserve and replay provider steps"
-status: not-started
+status: in-progress
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:19:06+01:00
+updated: 2026-12-03T19:04:04+00:00
 ---
 ## Required Context
 

@@ -19,6 +19,8 @@ internal sealed record GeminiInteractionRequest
     public string? PreviousInteractionId { get; init; }
 
     public bool? Stream { get; init; }
+
+    public bool? Store { get; init; }
 }
 
 internal sealed record GeminiInteractionInputStep

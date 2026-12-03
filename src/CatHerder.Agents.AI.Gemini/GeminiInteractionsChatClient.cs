@@ -135,12 +135,12 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         cancellationToken.ThrowIfCancellationRequested();
         ValidateTerminalStatus(interaction, nameof(GetResponseAsync), allowMissing: true);
-        var chatResponse = MapInteractionToChatResponse(interaction, _logger);
+        var chatResponse = MapInteractionToChatResponse(interaction, request, _logger);
 
         // The request completed and its results were accepted: their call ids can never be
         // needed again. Pruning only here (after the response was mapped) means a 200 that
         // fails to parse keeps the entries for a retry.
-        PruneResolvedFunctionNames(resultCallIds);
+        if (request.Store != false) PruneResolvedFunctionNames(resultCallIds);
 
         return chatResponse;
     }
@@ -153,7 +153,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     {
         var messageList = messages as IReadOnlyList<ChatMessage> ?? messages.ToList();
         var resultCallIds = CollectFunctionResultCallIds(messageList);
-        var sseEnumerator = StreamWithSseAsync(messageList, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        var request = BuildRequest(messageList, options, stream: true);
+        var sseEnumerator = StreamWithSseAsync(request, cancellationToken).GetAsyncEnumerator(cancellationToken);
 
         try
         {
@@ -172,7 +173,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             // were accepted. An established stream that fails mid-way never reaches this
             // line, so its entries survive for the host's retry — the calls exist only in
             // Gemini's server-side history and cannot be re-derived from the request.
-            PruneResolvedFunctionNames(resultCallIds);
+            if (request.Store != false) PruneResolvedFunctionNames(resultCallIds);
         }
         finally
         {
@@ -181,12 +182,10 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     }
 
     private async IAsyncEnumerable<ChatResponseUpdate> StreamWithSseAsync(
-        IEnumerable<ChatMessage> messages,
-        ChatOptions? options,
+        GeminiInteractionRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var request = BuildRequest(messages, options, stream: true);
-        _logger?.LogDebug("Starting Gemini Interactions SSE request for model {ModelId}", options?.ModelId ?? _modelId);
+        _logger?.LogDebug("Starting Gemini Interactions SSE request for model {ModelId}", request.Model);
 
         HttpResponseMessage? response = null;
 
@@ -235,7 +234,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             using var reader = new StreamReader(stream);
 
-            var reducer = new GeminiSseEventReducer(_logger);
+            var reducer = new GeminiSseEventReducer(_logger, request.Store == false);
+            var replay = request.Store == false ? new GeminiReplayAccumulator(request.Model) : null;
             var currentEvent = default(string);
             var currentData = new List<string>();
 
@@ -259,7 +259,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 if (line.Length == 0)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData))
+                    foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData, replay))
                     {
                         yield return update;
                     }
@@ -290,7 +290,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData))
+            foreach (var update in ProcessSseFrame(reducer, currentEvent, currentData, replay))
             {
                 yield return update;
             }
@@ -337,13 +337,19 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     private GeminiInteractionRequest BuildRequest(IEnumerable<ChatMessage> messages, ChatOptions? options, bool stream)
     {
         var normalized = NormalizeMessages(messages, options?.Instructions);
+        var providerOptions = GeminiInteractionsRequestOptions.Resolve(_options.RequestDefaults, options);
+        var model = options?.ModelId ?? _modelId;
+        if (providerOptions.Store == false && options?.ConversationId is not null)
+            throw new ArgumentException("Stateless Gemini requests cannot use ConversationId.", nameof(options));
         return new GeminiInteractionRequest
         {
-            Model = options?.ModelId ?? _modelId,
+            Model = model,
             SystemInstruction = string.IsNullOrWhiteSpace(normalized.SystemInstruction) ? null : normalized.SystemInstruction,
-            Input = MapInput(normalized.InputTurns),
-            GenerationConfig = MapChatOptionsToGenerationConfig(options,
-                GeminiInteractionsRequestOptions.Resolve(_options.RequestDefaults, options)),
+            Input = providerOptions.Store == false
+                ? MapInputSteps(normalized.InputTurns, model)
+                : MapInput(normalized.InputTurns),
+            GenerationConfig = MapChatOptionsToGenerationConfig(options, providerOptions),
+            Store = providerOptions.Store,
             ResponseFormat = MapResponseFormat(options?.ResponseFormat),
             Tools = MapTools(options),
             PreviousInteractionId = options?.ConversationId,
@@ -399,9 +405,10 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         return MapInputSteps(turns);
     }
 
-    private static List<GeminiInteractionInputStep> MapInputSteps(IReadOnlyList<ChatMessage> turns)
+    private static List<object> MapInputSteps(IReadOnlyList<ChatMessage> turns, string? statelessModel = null)
     {
-        var steps = new List<GeminiInteractionInputStep>();
+        var steps = new List<object>();
+        var statelessCalls = statelessModel is null ? null : new Dictionary<string, string>(StringComparer.Ordinal);
 
         // Media that function_result cannot carry (PDF, audio), sent as user input right after
         // the function results it came from.
@@ -411,7 +418,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         {
             if (turn.Role == ChatRole.Tool)
             {
-                AddFunctionResultInputSteps(turn, turns, steps, functionResultMedia);
+                AddFunctionResultInputSteps(turn, turns, steps, functionResultMedia, statelessCalls);
                 continue;
             }
 
@@ -419,7 +426,20 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
             if (turn.Role == ChatRole.Assistant)
             {
-                AddAssistantInputSteps(turn, turns, steps);
+                if (statelessModel is not null)
+                {
+                    var originalSteps = GeminiReplayMetadata.Read(turn, statelessModel);
+                    foreach (var original in originalSteps)
+                    {
+                        foreach (var call in GeminiReplayMetadata.LocalCalls(original))
+                        {
+                            if (!statelessCalls!.TryAdd(call.Id, call.Name))
+                                throw new ArgumentException("Duplicate unresolved local call ID in stateless history.");
+                        }
+                        steps.Add(original);
+                    }
+                }
+                else AddAssistantInputSteps(turn, turns, steps);
                 continue;
             }
 
@@ -440,7 +460,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         return steps;
     }
 
-    private static void AddAssistantInputSteps(ChatMessage turn, IReadOnlyList<ChatMessage> turns, List<GeminiInteractionInputStep> steps)
+    private static void AddAssistantInputSteps(ChatMessage turn, IReadOnlyList<ChatMessage> turns, List<object> steps)
     {
         var modelOutputContent = new List<GeminiInteractionContent>();
 
@@ -484,8 +504,9 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     private static void AddFunctionResultInputSteps(
         ChatMessage turn,
         IReadOnlyList<ChatMessage> turns,
-        List<GeminiInteractionInputStep> steps,
-        List<GeminiInteractionContent> functionResultMedia)
+        List<object> steps,
+        List<GeminiInteractionContent> functionResultMedia,
+        Dictionary<string, string>? statelessCalls)
     {
         foreach (var content in turn.Contents)
         {
@@ -495,17 +516,23 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                     $"Gemini Interactions cannot send '{content.GetType().Name}' content in a tool message; tool messages carry function results only.");
             }
 
+            string name;
+            if (statelessCalls is null)
+                name = ResolveFunctionName(functionResult, turns);
+            else if (!statelessCalls.Remove(functionResult.CallId, out name!))
+                throw new ArgumentException("Stateless function results require a matching earlier original function call.");
+
             steps.Add(new GeminiInteractionInputStep
             {
                 Type = "function_result",
-                Name = ResolveFunctionName(functionResult, turns),
+                Name = name,
                 CallId = functionResult.CallId,
                 Result = ToFunctionResultValue(functionResult, functionResultMedia),
             });
         }
     }
 
-    private static void FlushFunctionResultMedia(List<GeminiInteractionInputStep> steps, List<GeminiInteractionContent> functionResultMedia)
+    private static void FlushFunctionResultMedia(List<object> steps, List<GeminiInteractionContent> functionResultMedia)
     {
         if (functionResultMedia.Count == 0)
         {
@@ -1139,7 +1166,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         return document.RootElement.Clone();
     }
 
-    private static ChatResponse MapInteractionToChatResponse(JsonObject interaction, ILogger? logger)
+    private static ChatResponse MapInteractionToChatResponse(JsonObject interaction, GeminiInteractionRequest request, ILogger? logger)
     {
         var interactionId = interaction["id"]?.GetValue<string>();
         var modelId = interaction["model"]?.GetValue<string>();
@@ -1188,9 +1215,13 @@ public sealed class GeminiInteractionsChatClient : IChatClient
 
         // Map usage
         chatResponse.Usage = GeminiUsageMapper.Map(interaction["usage"]);
-        RememberFunctionNames(contents);
+        if (request.Store == false)
+        {
+            assistantMessage.AdditionalProperties = GeminiReplayMetadata.Create(request.Model, steps);
+        }
+        else RememberFunctionNames(contents);
 
-        if (!string.IsNullOrEmpty(interactionId))
+        if (request.Store != false && !string.IsNullOrEmpty(interactionId))
         {
             chatResponse.ConversationId = interactionId;
         }
@@ -1431,7 +1462,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             modelId: modelId);
     }
 
-    private IEnumerable<ChatResponseUpdate> ProcessSseFrame(GeminiSseEventReducer reducer, string? eventType, IReadOnlyList<string> dataLines)
+    private IEnumerable<ChatResponseUpdate> ProcessSseFrame(GeminiSseEventReducer reducer, string? eventType, IReadOnlyList<string> dataLines, GeminiReplayAccumulator? replay)
     {
         if (string.IsNullOrWhiteSpace(eventType) && dataLines.Count == 0)
         {
@@ -1479,10 +1510,13 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         }
 
         var updates = reducer.Reduce(eventType ?? string.Empty, payload);
+        replay?.Observe(eventType!, payload);
         foreach (var update in updates)
         {
             update.RawRepresentation = payload;
-            RememberFunctionNames(update.Contents);
+            if (replay is null) RememberFunctionNames(update.Contents);
+            else if (update.FinishReason is not null)
+                update.AdditionalProperties = replay.Complete();
         }
 
         return updates;

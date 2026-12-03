@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 072 - execute stateful and stateless execution with lossless replay"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T19:02:15+00:00
+updated: 2026-12-03T19:04:04+00:00
 ---
 # Plan 072 Implementation — Stateful and stateless execution with lossless replay
 
@@ -17,9 +17,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `in-progress` | [Task P072-T01: Establish state and replay contract](tasks/task072-01-state-contract.md) |
-| `not-started` | [Task P072-T02: Implement explicit conversation-state policy](tasks/task072-02-state-policy.md) |
-| `not-started` | [Task P072-T03: Preserve and replay provider steps](tasks/task072-03-durable-replay.md) |
+| `implemented` | [Task P072-T01: Establish state and replay contract](tasks/task072-01-state-contract.md) |
+| `in-progress` | [Task P072-T02: Implement explicit conversation-state policy](tasks/task072-02-state-policy.md) |
+| `in-progress` | [Task P072-T03: Preserve and replay provider steps](tasks/task072-03-durable-replay.md) |
 | `not-started` | [Task P072-T04: Verify state modes through MEAI and MAF](tasks/task072-04-state-integration.md) |
 
 ## 2. Task Parallelism
