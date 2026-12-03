@@ -14,4 +14,7 @@ public sealed class GeminiInteractionsChatClientOptions
     /// Gets an empty options instance.
     /// </summary>
     public static GeminiInteractionsChatClientOptions Empty { get; } = new();
+
+    /// <summary>Gets optional provider-specific request defaults. Individual requests can override them.</summary>
+    public GeminiInteractionsRequestOptions? RequestDefaults { get; init; }
 }

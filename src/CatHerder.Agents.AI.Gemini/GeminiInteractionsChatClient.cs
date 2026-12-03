@@ -97,7 +97,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         if (!response.IsSuccessStatusCode)
         {
             var parsedError = TryParseGeminiError(responseBody);
-            _logger?.LogError("Interactions API returned {StatusCode}: {Body}", (int)response.StatusCode, responseBody);
+            _logger?.LogError("Interactions API returned HTTP {StatusCode}", (int)response.StatusCode);
 
             throw new GeminiApiException(
                 BuildErrorMessage(response.StatusCode, parsedError),
@@ -213,22 +213,17 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                 string body;
                 try
                 {
-                    body = (await response.Content.ReadAsStringAsync(cancellationToken)).Trim();
+                    body = await response.Content.ReadAsStringAsync(cancellationToken);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or IOException)
                 {
                     body = "";
                 }
 
-                if (body.Length > 1000)
-                {
-                    body = body[..1000] + "...";
-                }
-
+                var parsedError = TryParseGeminiError(body);
                 throw new GeminiSseNegotiationException(
-                    $"Gemini Interactions SSE negotiation failed with HTTP {(int)response.StatusCode} ({response.StatusCode})."
-                        + (body.Length > 0 ? " " + body : ""),
-                    response.StatusCode);
+                    BuildErrorMessage(response.StatusCode, parsedError), response.StatusCode,
+                    parsedError?.Code, parsedError?.Status, body);
             }
 
             if (!IsSseResponse(response))
@@ -291,7 +286,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
                     continue;
                 }
 
-                _logger?.LogDebug("Ignoring unrecognized Gemini SSE line: {Line}", line);
+                _logger?.LogDebug("Ignoring an unrecognized Gemini SSE field.");
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -347,7 +342,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             Model = options?.ModelId ?? _modelId,
             SystemInstruction = string.IsNullOrWhiteSpace(normalized.SystemInstruction) ? null : normalized.SystemInstruction,
             Input = MapInput(normalized.InputTurns),
-            GenerationConfig = MapChatOptionsToGenerationConfig(options),
+            GenerationConfig = MapChatOptionsToGenerationConfig(options,
+                GeminiInteractionsRequestOptions.Resolve(_options.RequestDefaults, options)),
             ResponseFormat = MapResponseFormat(options?.ResponseFormat),
             Tools = MapTools(options),
             PreviousInteractionId = options?.ConversationId,
@@ -953,7 +949,8 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     private static NotSupportedException UnsupportedMediaType(string? mediaType) =>
         new($"Gemini Interactions does not support media type '{mediaType}' in messages. Supported media types are image/*, audio/*, and application/pdf.");
 
-    private static GeminiInteractionGenerationConfig? MapChatOptionsToGenerationConfig(ChatOptions? options)
+    private static GeminiInteractionGenerationConfig? MapChatOptionsToGenerationConfig(ChatOptions? options,
+        GeminiInteractionsRequestOptions providerOptions)
     {
         if (options?.FrequencyPenalty is not null)
             throw new NotSupportedException("Gemini Interactions does not support FrequencyPenalty.");
@@ -977,7 +974,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             TopP = options?.TopP,
             TopK = options?.TopK,
             StopSequences = stopSequences,
-            ThinkingSummaries = "auto",
+            ThinkingSummaries = providerOptions.IncludeThinkingSummaries == false ? "none" : "auto",
             ThinkingLevel = thinkingLevel,
             Seed = options?.Seed,
             ToolChoice = MapToolChoice(options?.ToolMode),
@@ -1184,6 +1181,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         var chatResponse = new ChatResponse(assistantMessage)
         {
             ResponseId = interactionId,
+            RawRepresentation = interaction,
             ModelId = modelId,
             FinishReason = MapFinishReason(status),
         };
@@ -1483,6 +1481,7 @@ public sealed class GeminiInteractionsChatClient : IChatClient
         var updates = reducer.Reduce(eventType ?? string.Empty, payload);
         foreach (var update in updates)
         {
+            update.RawRepresentation = payload;
             RememberFunctionNames(update.Contents);
         }
 
@@ -1600,9 +1599,10 @@ public sealed class GeminiInteractionsChatClient : IChatClient
     /// <inheritdoc />
     public object? GetService(Type serviceType, object? serviceKey = null)
     {
-        if (serviceKey is null && serviceType == typeof(ChatClientMetadata))
-            return _metadata;
-
+        ArgumentNullException.ThrowIfNull(serviceType);
+        if (serviceKey is not null) return null;
+        if (serviceType == typeof(ChatClientMetadata)) return _metadata;
+        if (serviceType.IsInstanceOfType(this)) return this;
         return null;
     }
 

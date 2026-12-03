@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 073-02 - Decouple function name resolution"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:53:10+00:00
+updated: 2026-12-03T18:55:58+00:00
 ---
 ## Required Context
 
@@ -36,6 +36,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 ## Executor Notes
 
 ## Executor Verification
+
+CI [47178896119](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47178896119): 173/173 unit tests, zero warnings/errors, pack and independent install passed. Baseline test proved standard direct stateful MEAI loop lacks name; new narrow wrapper preserves result names in streaming/nonstreaming and persisted metadata. No global cache. Independent review pending; approval-specific paths not verified, MAF bridge remains.
 
 ## Reviewer Verification
 

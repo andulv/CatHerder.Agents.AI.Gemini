@@ -5,7 +5,7 @@ namespace CatHerder.Agents.AI.Gemini;
 /// <summary>
 /// Provider-specific exception for Gemini API failures with parsed error metadata.
 /// </summary>
-public sealed class GeminiApiException : HttpRequestException
+public class GeminiApiException : HttpRequestException
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="GeminiApiException" /> class.

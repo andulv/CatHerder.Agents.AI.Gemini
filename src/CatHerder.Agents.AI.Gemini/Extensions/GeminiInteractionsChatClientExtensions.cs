@@ -25,6 +25,15 @@ public static class GeminiInteractionsChatClientExtensions
     }
 
     /// <summary>
+    /// Wraps an existing HTTP client with an explicit ownership policy.
+    /// Use disposeHttpClient for a client obtained from IHttpClientFactory.
+    /// </summary>
+    public static IChatClient AsGeminiInteractionsChatClient(
+        this HttpClient httpClient, string modelId, bool disposeHttpClient,
+        GeminiInteractionsChatClientOptions? options = null, ILogger? logger = null)
+        => new GeminiInteractionsChatClient(httpClient, modelId, options, logger, disposeHttpClient);
+
+    /// <summary>
     /// Creates an <see cref="IChatClient" /> over the Gemini Interactions API using Google AI Studio API-key authentication.
     /// </summary>
     public static IChatClient CreateGeminiInteractionsChatClient(
