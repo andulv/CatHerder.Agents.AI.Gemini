@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 073 - execute meai alignment, middleware and provider options"
 status: active
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:58:23+00:00
+updated: 2026-12-03T19:02:15+00:00
 ---
 # Plan 073 Implementation — MEAI alignment, middleware and provider options
 
@@ -20,8 +20,8 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | `implemented` | [Task P073-T01: Audit pinned MEAI and MAF extension points](tasks/task073-01-meai-contract.md) |
 | `implemented` | [Task P073-T02: Decouple function name resolution](tasks/task073-02-correlation.md) |
 | `implemented` | [Task P073-T03: Implement provider options and controlled request customization](tasks/task073-03-options.md) |
-| `in-progress` | [Task P073-T04: Align DI, ownership, errors and telemetry](tasks/task073-04-di-errors.md) |
-| `in-progress` | [Task P073-T05: Verify portable public API and migration](tasks/task073-05-compatibility.md) |
+| `implemented` | [Task P073-T04: Align DI, ownership, errors and telemetry](tasks/task073-04-di-errors.md) |
+| `implemented` | [Task P073-T05: Verify portable public API and migration](tasks/task073-05-compatibility.md) |
 
 ## 2. Task Parallelism
 
@@ -29,9 +29,9 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 ## 3. Acceptance Criteria
 
-- [ ] Portable function-result correlation and explicit compatibility path for MAF.
-- [ ] Typed defaults and per-request overrides with documented precedence; controlled raw customization.
-- [ ] DI/HttpClientFactory integration, service metadata, consistent exception classification and standard telemetry hooks.
-- [ ] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
-- [ ] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
+- [x] Portable function-result correlation and explicit compatibility path for MAF.
+- [x] Typed defaults and per-request overrides with documented precedence; controlled raw customization.
+- [x] DI/HttpClientFactory integration, service metadata, consistent exception classification and standard telemetry hooks.
+- [x] Each task's verification evidence is recorded, with unsupported or unrun live paths stated explicitly.
+- [x] Offline regression tests, build and package verification pass; public API and compatibility changes are documented.
 - [ ] Independent review accepts the work before completion.

@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 073-04 - Align DI, ownership, errors and telemetry"
-status: in-progress
+status: implemented
 created: 2026-12-03T19:19:06+01:00
-updated: 2026-12-03T18:55:58+00:00
+updated: 2026-12-03T19:02:15+00:00
 ---
 ## Required Context
 
@@ -36,6 +36,8 @@ Run `dotnet build -c Release`, `dotnet test tests/CatHerder.Agents.AI.Gemini.Uni
 ## Executor Notes
 
 ## Executor Verification
+
+CI [47180151959](https://github.com/andulv/CatHerder.Agents.AI.Gemini/actions/runs/47180151959): 189/189 unit tests, zero warnings/errors, independent package consumer passed with actual IHttpClientFactory and MEAI OpenTelemetry middleware, 11 credential-gated live tests skipped. The full DI implementation is a host dependency, not a production provider dependency; tests and scratch consumer use Microsoft.AspNetCore.App. MAF bridge is retained; the portable wrapper covers ordinary invocation, not approval paths. Arbitrary raw factories are explicitly rejected in favor of validated typed options. No live API calls or parent changes. Independent review pending.
 
 ## Reviewer Verification
 
