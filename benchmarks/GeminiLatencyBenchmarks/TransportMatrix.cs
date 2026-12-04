@@ -151,7 +151,7 @@ internal static class TransportMatrix
         using var sdk = api == "generate-content" && layer != "raw" ?
             new Client(vertexAI: false, apiKey: key, clientOptions: new Google.GenAI.Types.ClientOptions { HttpClientFactory = () => http }) : null;
         using var chat = layer == "raw" ? null : api == "interactions"
-            ? http.AsGeminiInteractionsChatClient(model, new() { RequestDefaults = new() { IncludeThinkingSummaries = summaries == "auto" } })
+            ? http.AsGeminiInteractionsChatClient(model, new GeminiInteractionsChatClientOptions { RequestDefaults = new() { IncludeThinkingSummaries = summaries == "auto" } })
             : sdk!.AsGeminiGenerateContentChatClient(model);
         var names = ToolNames(scenario);
         var prompt = scenario switch
@@ -174,7 +174,7 @@ internal static class TransportMatrix
         var options = new ChatOptions
         {
             MaxOutputTokens = MaxOutput,
-            Reasoning = new ReasoningOptions { Effort = thinking switch
+            Reasoning = new ReasoningOptions { Output = summaries == "auto" ? ReasoningOutput.Summary : ReasoningOutput.None, Effort = thinking switch
             {
                 "high" => ReasoningEffort.High, "medium" => ReasoningEffort.Medium, _ => ReasoningEffort.Low,
             } },
