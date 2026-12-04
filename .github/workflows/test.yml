@@ -28,6 +28,11 @@ jobs:
         run: |
           mkdir -p artifacts/benchmarks
           dotnet run --project benchmarks/GeminiLatencyBenchmarks/ -c Release --no-build -- --repeat 3 | tee artifacts/benchmarks/latency.jsonl
+      - name: Synthetic six-path non-streaming matrix
+        shell: bash
+        run: |
+          set -o pipefail
+          dotnet run --project benchmarks/GeminiLatencyBenchmarks/ -c Release --no-build -- --matrix --repeat 1 | tee artifacts/benchmarks/transport-matrix.jsonl
       - name: Pack
         run: dotnet pack src/CatHerder.Agents.AI.Gemini -c Release --no-build
       - name: Verify package contents and independent install

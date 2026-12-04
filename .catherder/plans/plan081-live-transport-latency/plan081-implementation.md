@@ -20,7 +20,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 
 | Status | Task |
 |---|---|
-| `not-started` | [Task P081-T01: Live alternating comparison and thinking-cost measurement](tasks/task081-01-live-comparison.md) |
+| `in-progress` | [Task P081-T01: Live alternating comparison and thinking-cost measurement](tasks/task081-01-live-comparison.md) |
 | `not-started` | [Task P081-T02: Act on the result: remove, opt-in, or record](tasks/task081-02-act-on-result.md) |
 
 ## 2. Task Parallelism
@@ -28,6 +28,8 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 Sequential. T02 depends on T01's numbers and on the owner's disposition of them.
 
 ## 3. Acceptance Criteria
+
+- [ ] Six-path matrix (raw HTTP, direct chat, MAF agent × both APIs) on the same workloads, including complete tool loops and per-HTTP timings.
 
 - [ ] A live comparison with stated n, interleaved adapters, identical thinking level on both
       sides, distributions and paired differences recorded as JSONL (ignored) and a committed

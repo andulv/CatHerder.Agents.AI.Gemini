@@ -8,9 +8,12 @@ using Google.GenAI;
 using Google.GenAI.Types;
 using Microsoft.Extensions.AI;
 
+if (args.Contains("--matrix")) return await TransportMatrix.RunAsync(args);
+
 if (args.Contains("--help"))
 {
     Console.WriteLine("Usage: GeminiLatencyBenchmarks [--live] [--repeat 1..5] [--scenario text|tool|media|all]");
+    Console.WriteLine("Non-streaming six-path comparison: --matrix --help");
     return 0;
 }
 var live = args.Contains("--live");

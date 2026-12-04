@@ -123,4 +123,16 @@ Direction only.
 
 ## A. Revisions
 
-None.
+2026-12-04 — Owner extended the comparison to six paths: raw HTTP, direct
+IChatClient with a manual tool loop, and ChatClientAgent with MAF-managed tools,
+for both APIs. Execute the same text, single-tool, and two-tool scenarios.
+Use the non-streaming matrix mode in the existing benchmark. Record each HTTP
+request and whole task, actual thinking settings, reasoning tokens, output and
+tool correctness. Rotate order by block; fresh sessions and shared connection
+pool. Compare only correct, matched-setting runs with equal request counts for
+paired latency. Report unmatched settings and failures separately. The original
+20 repetitions apply per matrix cell; minimum 600 HTTP calls for all scenarios,
+possibly more for sequential tool turns (maximum 1080 at four calls per tool
+scenario). The live caller must provide a hard HTTP request budget. Raw-only
+summary omission is a separate experiment, not a claim about adapter defaults.
+No production defaults change in T01.

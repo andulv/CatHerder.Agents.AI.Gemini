@@ -1,7 +1,7 @@
 ---
 type: task
 description: "Task 081-01 - Live alternating Interactions vs GenerateContent latency comparison; thinking-cost measurement"
-status: not-started
+status: in-progress
 created: 2026-12-04T18:10:00+01:00
 updated: 2026-12-04T18:10:00+01:00
 ---
@@ -27,6 +27,10 @@ Interactions pass with `thinking_summaries` absent at the same level; JSONL samp
 test on the pairs. The statistics method is written down before the run.
 
 Excluded: streaming (plan 074), changing any default (T02), parent code.
+
+The owner extended scope to six paths in spec revision A. Compare all six paths with
+identical workloads. Use raw-only runs for summary omission. Run offline before
+using credentials; report wire mismatches rather than silently modify a request.
 
 ## Steps
 
