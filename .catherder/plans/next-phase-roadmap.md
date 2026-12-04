@@ -14,6 +14,7 @@ Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/
 | [78 — Context caching, service tiers and transport optimization](plan078-caching-service-tier-transport/plan078-spec.md) | Medium | 074 baseline and 073 options/transport contract; coordinate 072 state policy and 076 file references. | [#14](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/14) |
 | [79 — Multimodal generation: images, audio and video](plan079-multimodal-generation/plan079-spec.md) | Medium | 071 ordered mapping, 073 options, 076 input contract, 077 for any asynchronous generation. | [#15](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/15) |
 | [80 — Additional hosted tools and authentication](plan080-additional-hosted-tools-authentication/plan080-spec.md) | Low–medium | 073 configuration/auth boundary, 075 annotations, 076 hosted files and 077 lifecycle where applicable. | [#16](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/16) |
+| [81 — Live transport latency: Interactions vs GenerateContent](plan081-live-transport-latency/plan081-spec.md) | Medium | 074 harness (implemented) and 073 option mapping. Closes 074's "no live benchmark" gap with a controlled comparison; acts on the result. | parent plan 250 (no issue yet) |
 
 ## Execution order
 
@@ -21,6 +22,6 @@ Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/
 2. Plan 073 contract/option work and Plan 072 replay/state policy; agree shared contract before implementation. Finish 073 integration and 074 progress instrumentation.
 3. Plans 075 and 076 attribution and reusable media; coordinate shared content changes.
 4. Plan 077 lifecycle and recovery, then 078 measured performance changes.
-5. Plans 079 and 080 capability-gated features; no speculative APIs. Remote MCP, Computer Use and managed agents require a separate approved scope.
+5. Plans 079 and 080 capability-gated features; no speculative APIs. Plan 081 when the parent's transport question needs an answer; one bounded live run per task. Remote MCP, Computer Use and managed agents require a separate approved scope.
 
 Preserve Interactions as default. Use official adapters as supplemental. Verify actual API/model support, not just docs or mock tests. Live tests require credentials and a bounded budget; parent integration and publication remain separate review gates.
