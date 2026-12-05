@@ -62,3 +62,22 @@ Record the model ID, actual settings, commit, machine, date, cost and raw
 report path before drawing conclusions. The first pilot must validate SDK
 thinking option mapping and tool round trips; incompatible settings are
 reported as unmatched and are not included in comparable latency summaries.
+
+## Large-context conversation benchmark (Plan 082)
+
+Run `--long-context --help`. The default is an offline preflight; `--self-test`
+runs the nine-mode fixture (stateful/stateless Interactions and GenerateContent
+at raw/chat/MAF) plus corpus and budget guards. Live mode refuses to start
+unless model, credentials, `--max-requests`, `--max-input-tokens`, `--usd-cap`,
+pricing rates and `--timeout-seconds` are explicit. Use `--capability-check`
+for the non-inference model metadata GET.
+
+The three primary arms are:
+
+- Interactions with provider-default storage and `previous_interaction_id`;
+- Interactions with `store:false` and lossless full-step/signature replay;
+- GenerateContent with full content-history replay.
+
+The context target list is 1k, 10k, 50k, 100k, 200k, 500k, 750k and 900k;
+`--add-boundary` adds the 95%-of-usable model-limit point when metadata is
+verified. Raw JSONL never includes prompt bodies, signatures or credentials.

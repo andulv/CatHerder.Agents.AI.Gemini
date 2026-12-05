@@ -33,6 +33,9 @@ jobs:
         run: |
           set -o pipefail
           dotnet run --project benchmarks/GeminiLatencyBenchmarks/ -c Release --no-build -- --matrix --repeat 1 | tee artifacts/benchmarks/transport-matrix.jsonl
+      - name: Long-context harness self-test
+        shell: bash
+        run: dotnet run --project benchmarks/GeminiLatencyBenchmarks/ -c Release --no-build -- --long-context --self-test
       - name: Pack
         run: dotnet pack src/CatHerder.Agents.AI.Gemini -c Release --no-build
       - name: Verify package contents and independent install
