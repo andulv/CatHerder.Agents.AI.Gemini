@@ -135,4 +135,7 @@ paired latency. Report unmatched settings and failures separately. The original
 possibly more for sequential tool turns (maximum 1080 at four calls per tool
 scenario). The live caller must provide a hard HTTP request budget. Raw-only
 summary omission is a separate experiment, not a claim about adapter defaults.
-No production defaults change in T01.
+Add a stateless control: run the same six paths with Interactions `store:false`
+(full-history replay) against stateless GenerateContent. The default stateful
+matrix and stateless matrix remain separate. Capture `store` in every request and
+compare only matched storage settings. No production defaults change in T01.

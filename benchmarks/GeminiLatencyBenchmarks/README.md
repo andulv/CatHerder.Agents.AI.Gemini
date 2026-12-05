@@ -19,10 +19,15 @@ dotnet run --project benchmarks/GeminiLatencyBenchmarks -c Release -- --matrix -
 Full matrix after pilot review and budget approval:
 
 ```sh
-dotnet run --project benchmarks/GeminiLatencyBenchmarks -c Release -- --matrix --live --repeat 20 --max-requests 1080 > artifacts/benchmarks/matrix-live.jsonl
+dotnet run --project benchmarks/GeminiLatencyBenchmarks -c Release -- --matrix --live --repeat 20 --max-requests 1080 --store default > artifacts/benchmarks/matrix-live-default.jsonl
+dotnet run --project benchmarks/GeminiLatencyBenchmarks -c Release -- --matrix --live --repeat 20 --max-requests 1080 --store false > artifacts/benchmarks/matrix-live-stateless.jsonl
 ```
 
 Use `--scenario text|tool|multi` to limit a run, and `--thinking low|medium|high`.
+Use `--store default|false`: `default` omits the Interactions field and exercises the
+provider's stateful continuation behavior; `false` forces stateless Interactions and requires
+full history replay. The latter is the endpoint-parity control — it removes server-side storage
+from the comparison but intentionally loses `previous_interaction_id`.
 Use `--summaries auto|none` for explicit summary controls; `--summaries omit`
 runs only the raw paths because the current Interactions adapter always emits
 a summary setting. Compare repeated raw text runs with auto, none, and omit;

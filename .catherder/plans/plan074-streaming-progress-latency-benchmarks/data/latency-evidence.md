@@ -10,7 +10,17 @@ Run `dotnet run --project benchmarks/GeminiLatencyBenchmarks -- --help` for opti
 | Tool loop | 227.8 (226.7–254.1) | 119.5 (117.8–123.8) |
 | Media | 125.7 (125.5–128.2) | 54.7 (53.6–60.3) |
 
-The transports receive different event counts and shapes. These results establish fixture baselines, not model or production throughput comparisons. Startup and allocations vary. No live benchmark or parent-repository benchmark was run.
+The transports receive different event counts and shapes. These results establish fixture baselines, not model or production throughput comparisons. Startup and allocations vary.
+
+## Live Plan 081 six-path follow-up
+
+The live extension runs raw HTTP, direct `IChatClient`, and MAF `ChatClientAgent` paths for both
+APIs. With Interactions' default storage, GenerateContent was seconds faster at every layer. With
+explicit Interactions `store:false` (full-history replay), the raw/chat/agent API differences
+collapsed to roughly −0.15 to +0.36 s paired median and all sign tests were non-significant at
+n=20. The measured host-layer residual was sub-millisecond in medians. See the exact requests,
+method, token counts and distributions in the
+[six-path live comparison](../../plan081-live-transport-latency/data/six-path-live-comparison-2026-12-05.md).
 
 ## Host handoff
 
