@@ -18,7 +18,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | Status | Task |
 |---|---|
 | `implemented` | [Task P082-T01: Extend harness and verify limits, fixtures and budget gates](tasks/task082-01-harness-and-capability-gates.md) |
-| `not-started` | [Task P082-T02: Run bounded raw HTTP size sweep and cache controls](tasks/task082-02-pilot-and-raw-size-sweep.md) |
+| `implemented` | [Task P082-T02: Run bounded raw HTTP size sweep and cache controls](tasks/task082-02-pilot-and-raw-size-sweep.md) |
 | `not-started` | [Task P082-T03: Confirm large-context behavior with chat clients, MAF and tools](tasks/task082-03-agent-and-real-conversation-confirmation.md) |
 | `not-started` | [Task P082-T04: Analyze latency, cost and crossover; document policy options](tasks/task082-04-analysis-and-parent-handoff.md) |
 

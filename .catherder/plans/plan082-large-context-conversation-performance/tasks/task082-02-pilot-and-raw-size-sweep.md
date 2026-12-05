@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 082-02 - Run bounded raw HTTP size sweep and cache controls"
-status: not-started
+status: implemented
 created: 2026-12-05T13:48:50+01:00
-updated: 2026-12-05T13:48:50+01:00
+updated: 2026-12-05T16:05:00+01:00
 ---
 ## Required Context
 
@@ -39,8 +39,32 @@ Everything above this line is the task specification. Everything below is the ex
 # Execution
 
 ## Executor Notes
+By: pi (claude-sonnet-4.6) @ 2026-12-05T16:05:00+01:00
+
+- Executed only the approved first two stages: 1k/50k pilot, then 200k/500k/900k raw ladder.
+  No additional point or layer was added. Commands used hard $65 / 90 requests / 30M tokens /
+  300s gates and no retry policy.
+- 1k, 50k and 200k completed 3/3 arms with exact early/middle/late answers. 500k and 900k
+  received real requests but one or more arms hit HTTP 429; the run stopped those cells and made
+  no retry. These are quota/rate-limit blockers, not semantic or known context-limit rejections.
+- 200k evidence: stateful initial 34.75 s and ~761k-byte initial request, then 274-byte
+  continuations; stateless/GenerateContent ~3.04MB chain request bytes; all continuations ~99%
+  cached. Stateful whole chain 49.75 s vs 26.81/19.63 s.
+- Evidence committed in `data/t02-pilot-and-size-sweep.md`; raw ignored JSONL:
+  `artifacts/benchmarks/plan082-pilot.jsonl`, `plan082-size-sweep.jsonl`.
 
 ## Executor Verification
+By: pi (claude-sonnet-4.6) @ 2026-12-05T16:05:00+01:00
+
+- T02 pilot: 6/6 correct, 27 HTTP calls, 517,143 reserved input tokens, $1.58142 estimate.
+- Incremental 200/500/900 stage: 28 attempts, $24.753969 estimate. 200k 3/3 correct;
+  500k/900k emitted specific 429 observations (500k stateless got 2 turns, 900k GenerateContent
+  got 2, other first requests 429) and were not retried or called successful.
+- Caps held: 90-request and 30M-token caps were not exceeded; $65 cap held. 1k/50k/200k
+  correctness, bytes, provider usage, cache values and each failure status are in the report.
+- Build/unit/package/Plan081 regression and validator remain green (recorded from T01; rerun
+  after the report in this task's final gate).
+
 
 ## Reviewer Verification
 
