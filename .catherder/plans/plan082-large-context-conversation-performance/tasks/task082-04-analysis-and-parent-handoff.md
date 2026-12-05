@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 082-04 - Analyze latency, cost and crossover; document policy options"
-status: not-started
+status: implemented
 created: 2026-12-05T13:48:50+01:00
-updated: 2026-12-05T13:48:50+01:00
+updated: 2026-12-05T16:35:00+01:00
 ---
 ## Required Context
 
@@ -38,8 +38,31 @@ Everything above this line is the task specification. Everything below is the ex
 # Execution
 
 ## Executor Notes
+By: pi (claude-sonnet-4.6) @ 2026-12-05T16:35:00+01:00
+
+- Aggregated the 1k/50k/200k completed raw chains and the actual 500k/900k HTTP-429 outcomes.
+  Report: `data/t04-analysis-and-parent-handoff.md`.
+- Recomputed the completed-request cost from provider usage (uncached input $3/M, cached $0.15/M,
+  output $15/M): about $7.18, materially lower than the conservative $26.34 reservation. The
+  countTokens pricing/absence is called out rather than silently claimed billed or free.
+- The recommendation keeps CatHerder's stateful Interactions default because of retention,
+  recovery and tiny continuation-body semantics; stateless remains an explicit latency/retention
+  tradeoff. No production default change is made.
+- T03 remains blocked on owner budget and provider 429; no chat/agent/streaming inference claim is
+  made. >500k endpoint acceptance is separated from complete matrix success and from unsupported
+  context limits.
+- Follow-ups are specific: capture Retry-After/error class, add request spacing (not automatic
+  retry), and run a cheaper-model/authorized-quota stage if the owner wants the missing cells.
 
 ## Executor Verification
+By: pi (claude-sonnet-4.6) @ 2026-12-05T16:35:00+01:00
+
+- Report reconciles all 15 sample rows (9 successful chains, 6 incomplete 429 rows) and all
+  countTokens records from the two ignored T02 raw reports.
+- Every completed point has correctness, request count, bytes, latency, cache and cost context;
+  500k/900k failures name the last status and request/turn number.
+- No crossover recommendation is asserted; n=1 and the explicit T03 block are prominent.
+- Offline gates and plan validator pass; T01's package/build/test gates remain green.
 
 ## Reviewer Verification
 

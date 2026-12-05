@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 082 - implement and run the bounded long-context benchmark"
 status: active
 created: 2026-12-05T13:48:50+01:00
-updated: 2026-12-05T14:25:00+01:00
+updated: 2026-12-05T16:35:00+01:00
 ---
 # Plan 082 Implementation — Large-context conversation performance
 
@@ -19,8 +19,8 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 |---|---|
 | `implemented` | [Task P082-T01: Extend harness and verify limits, fixtures and budget gates](tasks/task082-01-harness-and-capability-gates.md) |
 | `implemented` | [Task P082-T02: Run bounded raw HTTP size sweep and cache controls](tasks/task082-02-pilot-and-raw-size-sweep.md) |
-| `not-started` | [Task P082-T03: Confirm large-context behavior with chat clients, MAF and tools](tasks/task082-03-agent-and-real-conversation-confirmation.md) |
-| `not-started` | [Task P082-T04: Analyze latency, cost and crossover; document policy options](tasks/task082-04-analysis-and-parent-handoff.md) |
+| `blocked` | [Task P082-T03: Confirm large-context behavior with chat clients, MAF and tools](tasks/task082-03-agent-and-real-conversation-confirmation.md) |
+| `implemented` | [Task P082-T04: Analyze latency, cost and crossover; document policy options](tasks/task082-04-analysis-and-parent-handoff.md) |
 
 ## 2. Task Parallelism
 

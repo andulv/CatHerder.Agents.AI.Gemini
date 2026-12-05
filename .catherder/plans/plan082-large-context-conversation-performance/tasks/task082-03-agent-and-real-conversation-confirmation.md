@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 082-03 - Confirm large-context behavior with chat clients, MAF and tools"
-status: not-started
+status: blocked
 created: 2026-12-05T13:48:50+01:00
-updated: 2026-12-05T13:48:50+01:00
+updated: 2026-12-05T16:20:00+01:00
 ---
 ## Required Context
 
@@ -39,8 +39,23 @@ Everything above this line is the task specification. Everything below is the ex
 # Execution
 
 ## Executor Notes
+By: pi (claude-sonnet-4.6) @ 2026-12-05T16:20:00+01:00
+
+- Blocked by explicit owner decision: stop paid execution after T02. The proposed T03 subset
+  (50k + 200k raw/chat/MAF, all modes, plus a small streaming check) was preflighted at 80
+  requests / 10M token exposure / $27.55 before streaming; it was not authorized.
+- T02's 500k/900k attempts were also quota-blocked (HTTP 429). No retry, pacing retry, second
+  model or paid capacity increase was authorized. Therefore T03 cannot supply the required
+  >500k chat/MAF and streaming point.
+- No chat/agent/streaming claim is made. T04 records raw evidence only and links Plan 081's
+  short-context raw/chat/MAF findings as prior evidence, not as large-context validation.
 
 ## Executor Verification
+By: pi (claude-sonnet-4.6) @ 2026-12-05T16:20:00+01:00
+
+- Blocked status is supported by the owner response in conversation and the T02 429 records.
+- No live T03 request was sent. Offline T01 self-test covers all nine fixture paths; that is not
+  live large-context evidence.
 
 ## Reviewer Verification
 

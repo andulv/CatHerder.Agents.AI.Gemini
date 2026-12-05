@@ -26,6 +26,6 @@ Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/
 4. Plan 077 lifecycle and recovery, then 078 measured performance changes.
 5. Plans 079 and 080 capability-gated features; no speculative APIs. Plan 081 when the parent's transport question needs an answer; one bounded live run per task. Remote MCP, Computer Use and managed agents require a separate approved scope.
 
-6. Plan 082: large-context raw three-arm sweep, then selected chat/agent/tool and streaming checks. Verify model limits and approve staged cost caps before live inference. No default changes without a separate decision.
+6. Plan 082: T01 harness/preflight and T02 raw 1k/50k/200k comparison are implemented; 500k/900k inference was quota-blocked (HTTP 429), and the owner stopped paid T03 chat/agent/streaming execution. T04 evidence is handed off; the plan remains active/blocked, with no default change.
 
 Preserve Interactions as default. Use official adapters as supplemental. Verify actual API/model support, not just docs or mock tests. Live tests require credentials and a bounded budget; parent integration and publication remain separate review gates.
