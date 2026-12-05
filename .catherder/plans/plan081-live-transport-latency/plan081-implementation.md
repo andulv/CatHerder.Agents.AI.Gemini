@@ -3,7 +3,7 @@ type: plan-implementation
 description: "Plan 081 - execute the live Interactions vs GenerateContent latency comparison and close the gap if it is ours"
 status: active
 created: 2026-12-04T18:10:00+01:00
-updated: 2026-12-05T04:20:00+01:00
+updated: 2026-12-05T04:35:00+01:00
 ---
 # Plan 081 Implementation — Live transport latency
 
@@ -21,7 +21,7 @@ Allowed task statuses: not-started, in-progress, blocked, implemented, reviewed,
 | Status | Task |
 |---|---|
 | `implemented` | [Task P081-T01: Live alternating comparison and thinking-cost measurement](tasks/task081-01-live-comparison.md) |
-| `not-started` | [Task P081-T02: Act on the result: remove, opt-in, or record](tasks/task081-02-act-on-result.md) |
+| `implemented` | [Task P081-T02: Act on the result: remove, opt-in, or record](tasks/task081-02-act-on-result.md) |
 
 ## 2. Task Parallelism
 

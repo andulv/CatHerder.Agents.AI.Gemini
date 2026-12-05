@@ -1051,7 +1051,12 @@ public sealed class GeminiInteractionsChatClient : IChatClient
             TopP = options?.TopP,
             TopK = options?.TopK,
             StopSequences = stopSequences,
-            ThinkingSummaries = providerOptions.IncludeThinkingSummaries == false ? "none" : "auto",
+            ThinkingSummaries = providerOptions.IncludeThinkingSummaries switch
+            {
+                true => "auto",
+                false => "none",
+                null => null,
+            },
             ThinkingLevel = thinkingLevel,
             Seed = options?.Seed,
             ToolChoice = MapToolChoice(options?.ToolMode),

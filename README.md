@@ -243,8 +243,10 @@ Optional:
 
 The Interactions client maps temperature, maximum output tokens, top-p, top-k,
 stop sequences, seed and reasoning effort to `generation_config`. Reasoning
-summaries are requested automatically. A typed reasoning effort takes precedence
-over the documented `reasoning.effort` and `reasoning.enabled` extension values.
+summaries are opt-in: the default omits `thinking_summaries`. Set
+`IncludeThinkingSummaries = true` for `"auto"`, or `false` for `"none"`. A typed
+reasoning effort takes precedence over the documented `reasoning.effort` and
+`reasoning.enabled` extension values.
 
 `ChatToolMode.Auto`, `None` and `RequireAny` map to `auto`, `none` and `any`.
 `RequireSpecific(name)` maps to the `allowed_tools` form with mode `any`.
@@ -258,10 +260,7 @@ seed and tool choice requires an API key and compatible model.
 Use client defaults and optional per-request overrides:
 
 ```csharp
-var defaults = new GeminiInteractionsChatClientOptions
-{
-    RequestDefaults = new() { IncludeThinkingSummaries = false }
-};
+var defaults = new GeminiInteractionsChatClientOptions(); // summaries omitted by default
 using var client = httpClient.AsGeminiInteractionsChatClient(modelId, defaults);
 var options = new ChatOptions
 {
@@ -274,8 +273,10 @@ var options = new ChatOptions
 ```
 
 The per-request value overrides the client default. An unset value preserves
-the default. Standard MEAI options map independently. Persisted JSON objects
-are accepted; unknown fields and invalid values are rejected before HTTP.
+the default (and an entirely unset default omits the field). `true` sends
+`"auto"`; `false` sends `"none"`. Standard MEAI options map independently.
+Persisted JSON objects are accepted; unknown fields and invalid values are
+rejected before HTTP.
 Arbitrary `RawRepresentationFactory` objects are not supported by this adapter:
 use the typed extension contract instead. Raw provider responses and emitted
 SSE payloads are available through `RawRepresentation`; do not log or persist

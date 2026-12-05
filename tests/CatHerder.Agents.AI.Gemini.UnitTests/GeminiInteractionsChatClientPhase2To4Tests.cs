@@ -338,8 +338,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
               "system_instruction": "Be terse.",
               "generation_config": {
                 "temperature": 0.2,
-                "max_output_tokens": 123,
-                "thinking_summaries": "auto"
+                "max_output_tokens": 123
               },
               "tools": [
                 {
@@ -1672,7 +1671,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
 
         var payload = ParseCapturedPayload(handler);
         var genConfig = payload["generation_config"]!.AsObject();
-        Assert.Equal("auto", genConfig["thinking_summaries"]!.GetValue<string>());
+        Assert.Null(genConfig["thinking_summaries"]);
         Assert.Equal("high", genConfig["thinking_level"]!.GetValue<string>());
         Assert.Null(genConfig["thinking_config"]);
     }
@@ -1706,13 +1705,13 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
 
         var payload = ParseCapturedPayload(handler);
         var genConfig = payload["generation_config"]!.AsObject();
-        Assert.Equal("auto", genConfig["thinking_summaries"]!.GetValue<string>());
+        Assert.Null(genConfig["thinking_summaries"]);
         Assert.Equal("minimal", genConfig["thinking_level"]!.GetValue<string>());
         Assert.Null(genConfig["thinking_config"]);
     }
 
     [Fact]
-    public async Task GetResponseAsync_NoReasoning_StillSendsThinkingSummaries()
+    public async Task GetResponseAsync_NoReasoning_OmitsThinkingSummariesByDefault()
     {
         var handler = new JsonRecordingHandler("""
                 {
@@ -1735,10 +1734,7 @@ public sealed class GeminiInteractionsChatClientPhase2To4Tests
         await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")], null, CancellationToken.None);
 
         var payload = ParseCapturedPayload(handler);
-        var genConfig = payload["generation_config"]!.AsObject();
-        Assert.Equal("auto", genConfig["thinking_summaries"]!.GetValue<string>());
-        Assert.Null(genConfig["thinking_level"]);
-        Assert.Null(genConfig["thinking_config"]);
+        Assert.Null(payload["generation_config"]);
     }
 
     private static HttpClient CreateHttpClient(HttpMessageHandler handler)

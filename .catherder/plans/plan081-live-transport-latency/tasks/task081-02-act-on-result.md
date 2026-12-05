@@ -1,9 +1,9 @@
 ---
 type: task
 description: "Task 081-02 - Act on the live comparison: remove or make opt-in a costly default, or record the gap as the API's"
-status: not-started
+status: implemented
 created: 2026-12-04T18:10:00+01:00
-updated: 2026-12-04T18:10:00+01:00
+updated: 2026-12-05T04:35:00+01:00
 ---
 ## Required Context
 
@@ -52,8 +52,32 @@ execution record.
 # Execution
 
 ## Executor Notes
+By: pi (claude-sonnet-4.6) @ 2026-12-05T04:35:00+01:00
+
+- Owner's summaries disposition remains: make them opt-in. `IncludeThinkingSummaries = null`
+  now omits `thinking_summaries`, `true` sends `"auto"`, and `false` sends `"none"`.
+- Do **not** change storage default. Six-path evidence attributes the seconds-scale gap to
+  provider-default Interactions persistence (`store` omitted) versus stateless GenerateContent,
+  not to adapters/MAF. `store:false` already exists as an explicit host choice but changes
+  `previous_interaction_id`, replay and retention semantics, so changing it globally is not a
+  safe performance-only cleanup.
+- Request-shape tests cover unset/true/false and override precedence. README, CHANGELOG,
+  plan074 live-evidence link, next-phase index and the six-path parent handoff state the
+  distinction between stateful and stateless latency.
+- Outcome: apply package-owned summary-default cleanup; record the storage/API behavior for the
+  parent. Interactions remains the default. GenerateContent is not silently selected and is not
+  claimed equivalent in state/retention features.
 
 ## Executor Verification
+By: pi (claude-sonnet-4.6) @ 2026-12-05T04:35:00+01:00
+
+- `dotnet test tests/CatHerder.Agents.AI.Gemini.UnitTests -c Release` — 259/259 passed.
+- `dotnet build -c Release` — 0 warnings/errors.
+- `bash scripts/verify-package.sh` — independent package install passed.
+- Six-path fixture matrices after the request-shape change: 36/36 for provider-default storage
+  and 36/36 for `store:false`; explicit benchmark summary settings remain wire-matched.
+- Plan/task validator — 0 errors/warnings.
+
 
 ## Reviewer Verification
 

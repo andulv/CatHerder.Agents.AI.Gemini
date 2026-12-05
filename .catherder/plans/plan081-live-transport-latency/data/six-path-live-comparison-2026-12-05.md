@@ -140,6 +140,17 @@ remain indistinguishable here.
    explicit `Store=false` when single-turn/stateless latency is the comparison target or storage is
    not wanted. Do not switch transports based only on the original stateful-vs-stateless result.
 
+## E. T02 action and compatibility note
+
+The package keeps its stateful default (`store` omitted); changing it to false would change
+`previous_interaction_id`, retention and replay semantics, and is not justified by a performance
+benchmark alone. Hosts can already request explicit `Store=false` after weighing those semantics.
+
+Thought summaries become opt-in as a separate, low-risk default cleanup: unset omits
+`thinking_summaries`; explicit `true` sends `auto`; explicit `false` sends `none`. This preserves the
+capability and removes an unnecessary output preference by default. The six-path benchmark drives
+explicit values, so its matched-setting results remain the evidence for the transport question.
+
 The accepted full-matrix cost basis is 1,240 HTTP requests (600 + 600 + 40) and 154,533
 input, 13,157 output and 41,653 reasoning tokens. This excludes pilot and fixture-repair runs. The
 API response does not expose a billed USD amount; exact charge must be read from the account

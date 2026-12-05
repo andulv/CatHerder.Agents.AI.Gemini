@@ -11,11 +11,13 @@ namespace CatHerder.Agents.AI.Gemini.UnitTests;
 public sealed class ProviderOptionsTests
 {
     [Theory]
-    [InlineData(null, null, "auto")]
+    [InlineData(null, null, null)]
     [InlineData(false, null, "none")]
     [InlineData(false, true, "auto")]
     [InlineData(true, false, "none")]
-    public async Task ThinkingSummaryDefaultsAndOverrides(bool? defaults, bool? request, string expected)
+    [InlineData(true, null, "auto")]
+    [InlineData(null, false, "none")]
+    public async Task ThinkingSummaryDefaultsAndOverrides(bool? defaults, bool? request, string? expected)
     {
         using var endpoint = new Endpoint();
         using var http = Http(endpoint);
@@ -32,7 +34,10 @@ public sealed class ProviderOptionsTests
             JsonSerializer.Serialize(options, AIJsonUtilities.DefaultOptions), AIJsonUtilities.DefaultOptions)!;
         await client.GetResponseAsync([new ChatMessage(ChatRole.User, "test")], options);
         var config = JsonNode.Parse(endpoint.Body!)!["generation_config"]!;
-        Assert.Equal(expected, config["thinking_summaries"]!.GetValue<string>());
+        if (expected is null)
+            Assert.Null(config["thinking_summaries"]);
+        else
+            Assert.Equal(expected, config["thinking_summaries"]!.GetValue<string>());
         Assert.Equal(0.5f, config["temperature"]!.GetValue<float>());
     }
 

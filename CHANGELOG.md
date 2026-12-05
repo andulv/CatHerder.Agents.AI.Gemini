@@ -16,6 +16,7 @@
 - Streaming hosted tools retain later argument deltas and emit completed step content.
 
 ### Breaking behavior
+- Interactions no longer requests `thinking_summaries: "auto"` by default. An unset `IncludeThinkingSummaries` omits the field; set it to `true` for `"auto"` or `false` for `"none"`. Plan 081 found the seconds-scale transport gap at default Interactions storage (`store` omitted), not in the chat/MAF abstractions; stateless `store:false` brought the APIs into an overlapping variance band.
 - GeminiSseNegotiationException derives from GeminiApiException; catch the more specific subtype first. Arbitrary raw request factories are explicitly rejected.
 - Standard `AsAIAgent` extension calls now resolve to MAF. For a custom `clientFactory`, use `AsGeminiAIAgent`; the previous static overload signatures remain available.
 - Built-in tools use dedicated or base MEAI hosted-tool content types. Previously persisted informational function records may need migration by the host.
