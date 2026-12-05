@@ -48,7 +48,7 @@ Plan 081 tested short, non-streaming tasks on gemini-4-neon. Default Interaction
 ## 5. Out of Scope
 
 - Changing provider or parent default transport/state policy; new production caching abstraction; automated fallback; Vertex; multimodal/hosted tool comparisons; broad multi-model or concurrency sweeps.
-- A full 7-path × all sizes × all scenarios × streaming matrix by default. Raw arms locate the interesting points; adapter/agent and streaming subsets confirm only where valuable.
+- A full 9-path × all sizes × all scenarios × streaming matrix by default. Raw arms locate the interesting points; adapter/agent and streaming subsets confirm only where valuable.
 - Claiming a general performance crossover when there are insufficient paired observations or when the endpoints have different capabilities.
 
 ## 6. Implementation Notes
