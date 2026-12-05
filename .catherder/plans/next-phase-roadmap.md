@@ -1,4 +1,4 @@
-# Provider improvement roadmap — Plans 071–080
+# Provider improvement roadmap — Plans 071–082
 
 Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/496c52e25e425b90defa4511fe629f724fac863e). Planning only. Existing Plans 058, 065–068 and 070 remain implemented pending collective review. Plan 071 is implemented and verified: 169 offline tests, clean build and independent package install, 11 live tests skipped. See issue #7. Plans 072 and 073 are implemented and verified (207 offline tests). Plan 074 implemented (210 offline tests; 18 synthetic benchmark samples passed). Plan 075 implemented (216 offline tests). Plan 076 implemented (230 offline tests). Plan 077 implemented (257 offline tests; clean build, synthetic benchmark and independent package install passed). All critical/high-priority plans 071–077 are implemented. Plan 081's six-path raw/chat/agent matrix is implemented: the default Interactions storage mode was 1.6–4.0 s slower at raw HTTP, while `store:false` made the APIs statistically indistinguishable across n=20 cells; summaries are now opt-in, with the stateful default retained for its continuation semantics. Plans 078–080 remain pending implementation. Independent review remains outstanding.
 
@@ -14,7 +14,9 @@ Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/
 | [78 — Context caching, service tiers and transport optimization](plan078-caching-service-tier-transport/plan078-spec.md) | Medium | 074 baseline and 073 options/transport contract; coordinate 072 state policy and 076 file references. | [#14](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/14) |
 | [79 — Multimodal generation: images, audio and video](plan079-multimodal-generation/plan079-spec.md) | Medium | 071 ordered mapping, 073 options, 076 input contract, 077 for any asynchronous generation. | [#15](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/15) |
 | [80 — Additional hosted tools and authentication](plan080-additional-hosted-tools-authentication/plan080-spec.md) | Low–medium | 073 configuration/auth boundary, 075 annotations, 076 hosted files and 077 lifecycle where applicable. | [#16](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/16) |
-| [81 — Live transport latency: Interactions vs GenerateContent](plan081-live-transport-latency/plan081-spec.md) | Medium | 074 harness (implemented) and 073 option mapping. Closes 074's "no live benchmark" gap with a controlled comparison; acts on the result. | parent plan 250 (no issue yet) |
+| [81 — Live transport latency: Interactions vs GenerateContent](plan081-live-transport-latency/plan081-spec.md) | Medium | 074 harness (implemented) and 073 option mapping. Closes 074's "no live benchmark" gap with a controlled comparison; acts on the result. | [#20](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/20) |
+
+| [82 — Large-context conversation performance](plan082-large-context-conversation-performance/plan082-spec.md) | High (measurement) | 081 baseline, 072 lossless replay, 074 streaming metrics; informs 078 and parent state policy. | [#21](https://github.com/andulv/CatHerder.Agents.AI.Gemini/issues/21) |
 
 ## Execution order
 
@@ -23,5 +25,7 @@ Baseline: [496c52e](https://github.com/andulv/CatHerder.Agents.AI.Gemini/commit/
 3. Plans 075 and 076 attribution and reusable media; coordinate shared content changes.
 4. Plan 077 lifecycle and recovery, then 078 measured performance changes.
 5. Plans 079 and 080 capability-gated features; no speculative APIs. Plan 081 when the parent's transport question needs an answer; one bounded live run per task. Remote MCP, Computer Use and managed agents require a separate approved scope.
+
+6. Plan 082: large-context raw three-arm sweep, then selected chat/agent/tool and streaming checks. Verify model limits and approve staged cost caps before live inference. No default changes without a separate decision.
 
 Preserve Interactions as default. Use official adapters as supplemental. Verify actual API/model support, not just docs or mock tests. Live tests require credentials and a bounded budget; parent integration and publication remain separate review gates.
